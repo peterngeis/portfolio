@@ -300,16 +300,16 @@
   }
 
   function measureHero() {
-    heroWidth = heroElement.clientWidth;
-    heroHeight = heroElement.clientHeight;
-    radarBeams.setAttribute("viewBox", "0 0 " + heroWidth + " " + heroHeight);
-    radarTargetLayer.setAttribute("viewBox", "0 0 " + heroWidth + " " + heroHeight);
     revealRadiusFull = clamp(
       Site.viewportWidth * CURSOR_REVEAL.radiusAsFractionOfWidth,
       CURSOR_REVEAL.minimumRadius,
       CURSOR_REVEAL.maximumRadius
     );
     placeRadar();
+    heroWidth = heroElement.clientWidth;
+    heroHeight = heroElement.clientHeight;
+    radarBeams.setAttribute("viewBox", "0 0 " + heroWidth + " " + heroHeight);
+    radarTargetLayer.setAttribute("viewBox", "0 0 " + heroWidth + " " + heroHeight);
     if (!currentX && !currentY) {
       currentX = heroWidth * 0.6;
       currentY = heroHeight * 0.3;
