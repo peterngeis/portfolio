@@ -18,6 +18,9 @@ html.motion-enabled:not(.loader-seen) .loader {
   grid-template-rows: auto 1fr auto;
   padding: calc(env(safe-area-inset-top, 0px) + 24px) var(--gutter) calc(env(safe-area-inset-bottom, 0px) + 28px);
   cursor: pointer;   /* a click skips the rest of the minimum wait (js/hero.js) */
+  -webkit-user-select: none;
+  user-select: none;
+  caret-color: transparent;
 }
 
 /* js/hero.js adds .is-hero-ready once the font has loaded and the hero is laid out, so the loader only leaves
