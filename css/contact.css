@@ -59,18 +59,6 @@
   margin-bottom: clamp(24px, 5vh, 64px);
 }
 
-.contact .pill.filled {
-  background: #000000;
-  color: #FFFFFF;
-  border-color: #000000;
-}
-
-.contact .pill.filled:hover {
-  background: #FFFFFF;
-  color: #000000;
-  border-color: #FFFFFF;
-}
-
 .contact .pill:not(.filled):hover {
   background: var(--on-lavender);
   color: var(--lavender);
