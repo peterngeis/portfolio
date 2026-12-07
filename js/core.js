@@ -31,6 +31,18 @@ window.Site = (function () {
     fadeTime: 170         // milliseconds; matches the fade in css/base.css
   };
 
+  // Addresses for the parts of the page worth linking to, like petergeis.com/#off-the-clock/faceforward.
+  // There are helper methods that make the address bar quietly update to follow the section on screen below.
+  const SECTION_LINKS = [
+    { path: "on-the-clock", id: "on-the-clock", through: "senior-design" },
+    { path: "on-the-clock/class-demo", id: "class-demo" },
+    { path: "on-the-clock/senior-design", id: "senior-design" },
+    { path: "off-the-clock", id: "off-the-clock", through: "builds" },
+    { path: "off-the-clock/faceforward", id: "faceforward" },
+    { path: "contact", id: "contact" }
+  ];
+  const ADDRESS_LINE = 0.33;   // the section percentage scrolled is the one you're in
+
   // The landing screen waits for the web font before it appears, so the name never visibly resizes.
   // On a slow connection it stops waiting after this many milliseconds and uses the fallback font.
   const FONT_WAIT_LIMIT = 2500;
@@ -116,6 +128,41 @@ window.Site = (function () {
     // Runs a layout pass right away instead of on the next frame.
     measureNow() {
       measureLayout();
+    },
+
+    // A chart that scrubs playback: drag along `area`, or use the arrow keys (Shift: shiftSteps), Home, and End.
+    makeScrubbable(chart, { area = chart, shiftSteps = 5, onFraction, onStep }) {
+      const seekToPointer = (clientX) => {
+        const box = area.getBoundingClientRect();
+        onFraction(Site.clamp((clientX - box.left) / box.width, 0, 1));
+      };
+      chart.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0) {
+          return;
+        }
+        chart.setPointerCapture(event.pointerId);
+        seekToPointer(event.clientX);
+      });
+      chart.addEventListener("pointermove", (event) => {
+        if (chart.hasPointerCapture(event.pointerId)) {
+          seekToPointer(event.clientX);
+        }
+      });
+      chart.addEventListener("keydown", (event) => {
+        const steps = event.shiftKey ? shiftSteps : 1;
+        if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+          onStep(steps);
+        } else if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+          onStep(-steps);
+        } else if (event.key === "Home") {
+          onFraction(0);
+        } else if (event.key === "End") {
+          onFraction(1);
+        } else {
+          return;
+        }
+        event.preventDefault();
+      });
     }
   };
 
@@ -243,21 +290,53 @@ window.Site = (function () {
     target.focus({ preventScroll: true });
   }
 
-  document.addEventListener("click", (event) => {
-    const link = event.target.closest ? event.target.closest('a[href^="#"]') : null;
-    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+  /* ---------- Section links ---------- */
+
+  const sectionLinks = SECTION_LINKS.map((entry) => ({
+    path: entry.path,
+    element: document.getElementById(entry.id),
+    last: document.getElementById(entry.through || entry.id)
+  })).filter((entry) => entry.element && entry.last);
+
+  // What a hash points at, and the address to show for it: a path from SECTION_LINKS, or an element's own id.
+  function resolveHash(hash) {
+    let name = "";
+    try {
+      name = decodeURIComponent((hash || "").replace(/^#/, ""));
+    } catch (error) {
+      return null;   // a malformed address
+    }
+    if (!name) {
+      return null;
+    }
+    const byPath = sectionLinks.find((entry) => entry.path === name);
+    if (byPath) {
+      return { target: byPath.element, hash: "#" + byPath.path };
+    }
+    const element = document.getElementById(name);
+    if (!element) {
+      return null;
+    }
+    const byId = sectionLinks.find((entry) => entry.element === element);
+    return { target: element, hash: "#" + (byId ? byId.path : name) };
+  }
+
+  function showAddress(hash) {
+    const address = hash ? hash : location.pathname + location.search;
+    if ((hash || "") !== location.hash) {
+      history.replaceState(null, "", address);
+    }
+  }
+
+  // Executes a link's target: a slide when it's close, a quick fade and jump when it's far
+  // the previous behaviour of #on-the-clock etc.
+  function goToTarget(target) {
+    moveFocusTo(target);
+    if (!Site.motionEnabled) {
+      window.scrollTo({ top: scrollGoalFor(target), behavior: "instant" });
+      Site.scrollY = window.scrollY;
       return;
     }
-    const id = decodeURIComponent(link.getAttribute("href").slice(1));
-    const target = id ? document.getElementById(id) : null;
-    if (!target || !Site.motionEnabled) {
-      return;   // reduced motion: the browser jumps there itself
-    }
-    event.preventDefault();
-    if (location.hash !== "#" + id) {
-      history.replaceState(null, "", "#" + id);
-    }
-    moveFocusTo(target);
     const distance = Math.abs(target.getBoundingClientRect().top);
     if (distance < Site.viewportHeight * LONG_JUMP.screens
       || (distance < Site.viewportHeight * LONG_JUMP.slideScreens && !crossesScrollScene(target))) {
@@ -271,18 +350,76 @@ window.Site = (function () {
       Site.scrollY = window.scrollY;   // and no smoothing through the sections in between
       requestAnimationFrame(() => { root.classList.remove("is-jumping"); });
     }, LONG_JUMP.fadeTime);
+  }
+
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest ? event.target.closest('a[href^="#"]') : null;
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    const resolved = resolveHash(link.getAttribute("href"));
+    if (!resolved) {
+      return;
+    }
+    event.preventDefault();
+    showAddress(resolved.hash);
+    goToTarget(resolved.target);
+  });
+
+  // An address typed or pasted into the bar while the page is open.
+  window.addEventListener("hashchange", () => {
+    const resolved = resolveHash(location.hash);
+    if (resolved) {
+      showAddress(resolved.hash);
+      goToTarget(resolved.target);
+    }
   });
 
   function realignToLinkTarget() {
     if (!isSettling || visitorHasInteracted || location.hash.length < 2) {
       return;
     }
-    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    if (target) {
-      target.scrollIntoView({ behavior: "instant", block: "start" });
+    const resolved = resolveHash(location.hash);
+    if (resolved) {
+      resolved.target.scrollIntoView({ behavior: "instant", block: "start" });
       Site.scrollY = window.scrollY;
     }
   }
+
+  // The address bar follows the reading: the most specific section crossing ADDRESS_LINE, or the bare address where
+  // no section has one. It waits until a linked visit has settled and replaces the address rather than adding history
+  // (so Back still leaves the page in one step), pretty slick.
+  let lastAddressCheck = -1;
+  function followAddress() {
+    if ((isSettling && !visitorHasInteracted) || linkSlide || root.classList.contains("is-jumping")) {
+      return;
+    }
+    const scrollTop = Math.round(window.scrollY);
+    if (scrollTop === lastAddressCheck) {
+      return;
+    }
+    lastAddressCheck = scrollTop;
+    const line = Site.viewportHeight * ADDRESS_LINE;
+    const atBottom = scrollTop >= document.documentElement.scrollHeight - window.innerHeight - 2;
+    let current = null;
+    for (const entry of sectionLinks) {
+      const top = entry.element.getBoundingClientRect().top;
+      const bottom = entry.last.getBoundingClientRect().bottom;
+      // At the very bottom, being on screen counts.
+      const covers = atBottom ? top < Site.viewportHeight && bottom > 0 : top <= line && bottom > line;
+      if (covers && (!current || entry.last === entry.element)) {
+        current = entry;   // a single section wins over the chapter it sits in
+      }
+    }
+    showAddress(current ? "#" + current.path : "");
+  }
+  let addressFrame = 0;
+  Site.onFrame(() => {
+    addressFrame = (addressFrame + 1) % 8;   // a few times a second is plenty
+    if (addressFrame === 0) {
+      followAddress();
+    }
+  });
 
   let measureIsScheduled = 0;
   function scheduleMeasure() {
@@ -339,7 +476,12 @@ window.Site = (function () {
       document.fonts.ready.then(scheduleMeasure);
       document.fonts.addEventListener("loadingdone", scheduleMeasure);
     }
+    const arrival = resolveHash(location.hash);
+    if (arrival) {
+      showAddress(arrival.hash);   // an older address follows the #off-the-clock/faceforward paradigm
+    }
     measureLayout();
+    realignToLinkTarget();         // creates a path like #on-the-clock/class-demo
     requestAnimationFrame(animationLoop);
   });
 

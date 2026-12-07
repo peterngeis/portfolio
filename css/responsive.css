@@ -176,6 +176,21 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* FaceForward's glance filter, three sliders and camera thumbnails. */
+  .glance-settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .glance-camera {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .glance-camera-view {
+    width: 100%;
+  }
+
   /* On phones the contact heading can be larger than its desktop minimum, since the screen is tall and narrow. */
   .contact h2 {
     font-size: clamp(64px, min(20vw, 21vh), 110px);

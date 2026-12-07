@@ -54,9 +54,11 @@
   outline-color: currentColor;
 }
 
+/* Grows with the screen by  width, and by its height so two lines still fit;
+   on big screens it takes the room the capped photos leave. */
 .panel-title {
   align-self: start;
-  font-size: clamp(44px, 7.2vw, 132px);
+  font-size: clamp(44px, min(7.2vw, 15vh), 200px);
   position: relative;
   z-index: 1;
 }
@@ -69,7 +71,7 @@
   flex-direction: column;
   position: relative;
   z-index: 1;
-  font-size: 17px;
+  font-size: clamp(17px, 0.85vw, 22px);
   line-height: 1.5;
 }
 
@@ -90,9 +92,10 @@
   border: 2px solid currentColor;
 }
 
-/* The photo's row: whatever height is left between the title and the description. The photo fills that height
-   (up to 560px) at its own portrait shape, sitting on the description. If the row is too short to be worth it,
-   the photo stays out (see the container query below), so the panels always fit one screen. */
+/* The photo's row: whatever height is left between the title and the description. Both photos share one landscape
+   frame, 2:1, sitting on the description: as wide as the panel, but never taller than the row
+   It stops at 640px wide, two-thirds of the smaller render's 960, because these small, compressed files
+   look blocky when shown near their own size; */
 .panel-photo {
   position: relative;
   min-height: 0;
@@ -103,14 +106,18 @@
   position: absolute;
   left: 0;
   bottom: 0;
-  height: 100%;
-  max-height: min(560px, 200cqw);   /* at most twice the row's width, so a narrow panel keeps the photo's 1:2 shape */
-  width: auto;
-  max-width: 100%;
-  aspect-ratio: 1 / 2;
+  width: min(100%, 640px, 200cqh);
+  height: auto;
+  max-width: none;
+  aspect-ratio: 2 / 1;
   object-fit: cover;
   border-radius: 4px;
   transition: opacity 0.5s ease, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* The keyboard render is a little wider than the frame (2.16:1). */
+.panel-off-the-clock .panel-image {
+  object-position: right center;
 }
 
 /* Hovering one panel closes the photo on the other, squashed side. */

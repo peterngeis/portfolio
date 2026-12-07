@@ -1,10 +1,22 @@
 # [Portfolio](https://www.petergeis.com)
 
-A static site with HTML, CSS, JS, and an `images/` folder.
-
 ## How the project is organized
 
-The page is a stack of sections. Each section has one stylesheet and, where it needs one, one script, and the files share the section's name.
+The page is a stack of sections. Each section has one stylesheet and, where it needs one, one script, and the files share the section's name (HTML, CSS, and JS). There are a supporting assets in the `images/` folder.
+
+#### Section links
+
+Parts of the page have their own addresses, listed in `SECTION_LINKS` at the top of `js/core.js`.
+
+| Address | Goes to |
+| --- | --- |
+| `petergeis.com/#on-the-clock` | Experience timeline (covers everything through Senior design) |
+| `petergeis.com/#on-the-clock/class-demo` | Concurrent canvas painter |
+| `petergeis.com/#on-the-clock/senior-design` | Payload protection device |
+| `petergeis.com/#off-the-clock` | Current PC build (covers everything through More builds) |
+| `petergeis.com/#off-the-clock/faceforward` | FaceForward and the glance filter demo |
+| `petergeis.com/#contact` | Contact footer |
+
 
 | Page section | Stylesheet | Script |
 | --- | --- | --- |
@@ -12,12 +24,13 @@ The page is a stack of sections. Each section has one stylesheet and, where it n
 | Landing: loader, name, radar pulses that reveal the build photo | `css/hero.css` | `js/hero.js` |
 | Introduction | `css/statement.css` | `js/statement.js` |
 | Scroll pauses (hold a frame still on screen) | `css/scroll-pause.css` | `js/scroll-pause.js` |
-| Field photos (map tour tied to scrolling: lands gently, one place per gesture, a place's photos open together, carries out to the split) | `css/field-photos.css` | `js/field-photos.js` |
+| Field photos map tour tied to scrolling: one place per gesture, a place's photos open together | `css/field-photos.css` | `js/field-photos.js` |
 | On the clock / Off the clock panels (full screen) | `css/split.css` | |
 | Experience timeline | `css/experience.css` | `js/experience.js` |
 | Class demo (painter) | `css/class-demo.css` | `js/painter.js` |
 | Senior design | `css/senior-design.css` | |
 | Off the clock: My current build (zooming photo, part points) | `css/build-photo.css` | `js/build-photo.js` |
+| FaceForward: a two-camera recording with iteractive the sliders for the glance filter on model's recorded scores | `css/faceforward.css` | `js/glance-filter.js`, `js/faceforward-recording.js` |
 | More builds: tinker time line and its keyboard and band trays | `css/builds.css` | `js/tinker-trays.js` |
 | More builds: ski winch card and the side pane | `css/builds.css` | `js/drawer.js` |
 | Toolkit ticker | `css/toolkit.css` | `js/toolkit.js` |

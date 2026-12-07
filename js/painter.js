@@ -69,10 +69,8 @@
   const currentCurve = chart.querySelector(".curve-current");
   const otherCurve = chart.querySelector(".curve-other");
   const playhead = chart.querySelector(".playhead");
-  const frameReadout = document.getElementById("painter-frame-number");
   const percentReadout = document.getElementById("painter-percent");
   const tailReadout = document.getElementById("painter-tail-share");
-  document.getElementById("painter-count").textContent = String(painterCount);
 
   function clearCanvas() {
     for (let byteIndex = 0; byteIndex < pixelBytes.length; byteIndex++) {
@@ -337,7 +335,6 @@
     playhead.setAttribute("x2", playheadX);
 
     const percentPainted = Math.floor(schedule[frameIndex] / pixelCount * 100);
-    frameReadout.textContent = String(frameIndex + 1).padStart(3, "0") + " / " + schedule.length;
     percentReadout.textContent = percentPainted + "%";
     chart.setAttribute("aria-valuenow", String(Math.round(frameIndex / lastIndex * 100)));
     chart.setAttribute("aria-valuetext", "Frame " + (frameIndex + 1) + " of " + schedule.length + ", " + percentPainted + "% painted");
@@ -467,56 +464,22 @@
     }
   });
 
-  // Scrubbing: dragging along the chart jumps to that moment.
-  function seekToPointer(clientX) {
+  // Scrubbing: dragging along the chart, or its keys, jumps to that moment.
+  function seekToFrame(index) {
     if (!recording || !recording.isDone) {
       return;
     }
-    const chartBox = chart.getBoundingClientRect();
-    const lastIndex = frameSchedules[renderRate].length - 1;
     if (isPlaying) {
       pause();
     }
-    showFrame(Math.round(clamp((clientX - chartBox.left) / chartBox.width, 0, 1) * lastIndex));
-    playButton.textContent = frameIndex >= lastIndex ? "Replay" : "Play";
+    showFrame(index);
+    playButton.textContent = frameIndex >= frameSchedules[renderRate].length - 1 ? "Replay" : "Play";
   }
 
-  chart.addEventListener("pointerdown", (event) => {
-    chart.setPointerCapture(event.pointerId);
-    seekToPointer(event.clientX);
-  });
-
-  chart.addEventListener("pointermove", (event) => {
-    if (chart.hasPointerCapture(event.pointerId)) {
-      seekToPointer(event.clientX);
-    }
-  });
-
-  chart.addEventListener("keydown", (event) => {
-    if (!recording || !recording.isDone) {
-      return;
-    }
-    const lastIndex = frameSchedules[renderRate].length - 1;
-    const stepSize = event.shiftKey ? 20 : 1;
-    let newIndex = null;
-    if (event.key === "ArrowRight" || event.key === "ArrowUp") {
-      newIndex = frameIndex + stepSize;
-    } else if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
-      newIndex = frameIndex - stepSize;
-    } else if (event.key === "Home") {
-      newIndex = 0;
-    } else if (event.key === "End") {
-      newIndex = lastIndex;
-    }
-    if (newIndex === null) {
-      return;
-    }
-    event.preventDefault();
-    if (isPlaying) {
-      pause();
-    }
-    showFrame(newIndex);
-    playButton.textContent = frameIndex >= lastIndex ? "Replay" : "Play";
+  Site.makeScrubbable(chart, {
+    shiftSteps: 20,
+    onFraction: (fraction) => seekToFrame(Math.round(fraction * (frameSchedules[renderRate] ? frameSchedules[renderRate].length - 1 : 0))),
+    onStep: (steps) => seekToFrame(frameIndex + steps)
   });
 
   // The demo and the top-bar pause button work as one: pausing site-wide pauses the demo, and resuming plays it

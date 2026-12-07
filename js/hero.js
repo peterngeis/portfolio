@@ -22,15 +22,16 @@
     radiusAsFractionOfWidth: 0.1,   // circle radius as a fraction of the screen width
     minimumRadius: 96,
     maximumRadius: 170,
-    idleSpotlight: 0.55             // while idle, a smaller circle roams with the scan
+    idleSpotlight: 0.55,             // while idle, a smaller circle roams with the scan
+    edgeSoftness: 0.5
   };
 
   // Each pulse that reaches the target sends out a wave and opens a soft circle onto the build photo behind the
-  // landing screen, which then dissolves to black. 
+  // landing screen, which then dissolves to black.
   const PHOTO_PULSE = {
-    openTime: 100,        // milliseconds for the circle to open after the pulse hits
-    holdTime: 240,        // how long it stays fully open
-    fadeTime: 100,        // milliseconds for it to dissolve to black (it stays full size while it fades)
+    openTime: 100,        // milliseconds after the hit before the hold (the circle keeps growing with the ring)
+    holdTime: 240,        // then how long before the dissolve starts
+    fadeTime: 100,        // milliseconds for it to dissolve to black (it still grows with the ring while it fades)
     pauseTime: 0,        // pause before the next pulse fires
     waveSize: 1.15,       // how far the wave spreads, as a multiple of the circle's radius
     // How long the wave ring takes to spread and fade: as long as the circle is showing, so it always finishes
@@ -510,14 +511,17 @@
     }
 
     // The soft-edged circle at the target: through it, the still photo behind and the name in lavender.
+    // It fades in across edgeSoftness inside the grey ring.
     const radius = Math.max(0.5, revealRadius * reveal.size);
+    const clearFrom = radius * PHOTO_PULSE.waveSize;
+    const solidTo = Math.max(0, clearFrom - radius * CURSOR_REVEAL.edgeSoftness);
     const opacity = reveal.opacity.toFixed(3);
     if (opacity !== lastRevealOpacity) {
       heroReveal.style.opacity = opacity;   // the dissolve: the photo and lavender letters fade back to black and white
       lastRevealOpacity = opacity;
     }
-    const mask = "radial-gradient(circle " + radius.toFixed(1) + "px at " + currentX.toFixed(1) + "px " + currentY.toFixed(1)
-      + "px, #000 58%, transparent 100%)";
+    const mask = "radial-gradient(circle " + clearFrom.toFixed(1) + "px at " + currentX.toFixed(1) + "px " + currentY.toFixed(1)
+      + "px, #000 " + solidTo.toFixed(1) + "px, transparent " + clearFrom.toFixed(1) + "px)";
     heroReveal.style.webkitMaskImage = mask;
     heroReveal.style.maskImage = mask;
 
@@ -579,24 +583,24 @@
 
     // The wave: a ring spreading out from the target and fading.
     const waveProgress = sinceHit / PHOTO_PULSE.waveTime;
+    const fullWaveRadius = revealRadius * PHOTO_PULSE.waveSize;
+    let waveRadius = 0;
     if (waveProgress >= 0 && waveProgress <= 1) {
-      const waveRadius = 8 + (revealRadius * PHOTO_PULSE.waveSize - 8) * easeOut(waveProgress);
+      waveRadius = 8 + (fullWaveRadius - 8) * easeOut(waveProgress);
       targetPing.setAttribute("r", waveRadius.toFixed(1));
       targetPing.style.opacity = (1 - waveProgress).toFixed(2);
     } else {
       targetPing.style.opacity = 0;
     }
 
-    // How big the circle is (0 to 1) and how visible (1 = clear, 0 = dissolved to black).
-    if (cyclePhase === "open") {
-      return { size: easeOut(elapsed / PHOTO_PULSE.openTime), opacity: 1 };
-    }
-    if (cyclePhase === "hold") {
-      return { size: 1, opacity: 1 };
+    // How big the circle is and how visible. Its size is dependent on the grey ring's radius.
+    const size = fullWaveRadius > 0 ? clamp(waveRadius / fullWaveRadius, 0, 1) : 0;
+    if (cyclePhase === "open" || cyclePhase === "hold") {
+      return { size, opacity: 1 };
     }
     if (cyclePhase === "fade") {
       const t = Math.min(1, elapsed / PHOTO_PULSE.fadeTime);
-      return { size: 1, opacity: 1 - t * t * (3 - 2 * t) };
+      return { size, opacity: 1 - t * t * (3 - 2 * t) };
     }
     return { size: 0, opacity: 1 };
   }

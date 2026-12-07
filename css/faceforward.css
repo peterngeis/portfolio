@@ -1,0 +1,346 @@
+/*
+ * faceforward.css
+ * FaceForward: the write-up beside the glance filter demo (the recording's screen and camera tiles, the chart, Play,
+ * the sliders), on the same background as the class demo.
+ * Script: js/glance-filter.js runs the glance filter demo.
+ */
+
+/* A colored panel like the class demo. The build photo above has no space of its own, so the panel's padding is the
+   whole gap, and the row's own top margin (2 x gap, from .feature in css/base.css) is dropped so the color starts at
+   the top of the gap rather than below it. The ski winch screen below brings its own top padding. */
+.faceforward {
+  background: var(--surface);
+  padding: calc(var(--section-gap) * 2) 0;
+}
+
+.faceforward .feature {
+  margin-top: 0;
+}
+
+/* ---------- The glance filter ---------- */
+
+/* The filter's part of the write-up, under the bullets: a paragraph led by its name, set like the row's headings. */
+.feature-copy > p.glance-intro {
+  margin-top: 24px;
+}
+
+.glance-heading {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* The screen: the video holds both cameras side by side at twice the screen's width.
+Sized to the screen height so the whole demo fits in one view on a laptop: 560px is the
+   room taken by the camera tiles, chart, controls, sliders, and top bar. */
+.glance-screen {
+  position: relative;
+  width: min(100%, max(320px, calc((100svh - 560px) * 16 / 9)));
+  aspect-ratio: 16 / 9;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--slate);
+}
+
+.glance-screen video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 200%;
+  height: 100%;
+  max-width: none;
+}
+
+.glance-screen.is-right video {
+  transform: translateX(-50%);
+}
+
+/* The two cameras, each with a live thumbnail. The one on air gets the accent; the bar along the bottom fills
+   while the other side waits out the dwell time. */
+.glance-cameras {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.glance-camera {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+  color: var(--muted);
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.glance-camera.is-on-air {
+  border-color: var(--lavender);
+  color: var(--ink);
+}
+
+.glance-camera-view {
+  flex: none;
+  width: clamp(64px, 22%, 112px);
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 2px;
+  background: var(--slate);
+  opacity: 0.55;
+  transition: opacity 0.2s ease;
+}
+
+.glance-camera.is-on-air .glance-camera-view {
+  opacity: 1;
+}
+
+/* The name carries a swatch of its camera's color on the chart's strips, so the legend doesn't need to. */
+.glance-camera-name {
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.glance-camera-meter {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--lavender);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+/* The chart: a label column and three rows (the unfiltered pick, the smoothed lead, the camera on air) across the
+   whole recording, with a playhead. Dragging along it scrubs. */
+.glance-chart {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+  padding: 12px 12px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.glance-chart:focus-visible {
+  outline: 2px solid var(--lavender);
+  outline-offset: 2px;
+}
+
+.glance-row-label,
+.glance-legend {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.glance-chart svg {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+}
+
+.glance-strip {
+  height: 12px;
+  border-radius: 2px;
+}
+
+.glance-curve {
+  height: clamp(56px, 9svh, 96px);
+}
+
+/* The lead row's label doubles as its axis: Right at the top, Left at the bottom, and beside them a 1-0-1 scale for
+   how far the smoothed scores favor that side. The ticks sit where js/glance-filter.js draws a lead of 1, 0, and -1
+   (curveY: 10%, 50%, and 90% of the row's height). */
+.glance-lead-label {
+  align-self: stretch;
+  display: flex;
+  gap: 6px;
+  line-height: 1;
+}
+
+.glance-lead-names {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.glance-lead-ticks {
+  position: relative;
+  width: 1ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.glance-lead-ticks > span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+}
+
+.glance-lead-ticks > span:nth-child(1) { top: 10%; }
+.glance-lead-ticks > span:nth-child(2) { top: 50%; }
+.glance-lead-ticks > span:nth-child(3) { top: 90%; }
+
+/* Placed over the plot column by js/glance-filter.js (left, top, and height, snapped to whole device pixels). Its
+   own layer, so moving it never repaints the chart under it. */
+.glance-playhead {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.strip-left {
+  fill: #4A4658;
+}
+
+.strip-right {
+  fill: var(--lavender);
+}
+
+.glance-band {
+  fill: var(--lavender);
+  opacity: 0.14;
+}
+
+.glance-lead {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.glance-legend {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 2px;
+}
+
+.glance-legend .legend-swatch {
+  display: inline-block;
+  width: 16px;
+  height: 0;
+  vertical-align: middle;
+  margin-right: 6px;
+  border-top: 2px solid var(--ink);
+}
+
+.legend-block {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border-radius: 2px;
+}
+
+.legend-left {
+  background: #4A4658;
+}
+
+.legend-right {
+  background: var(--lavender);
+}
+
+/* Away samples leave the strip empty, so they show the chart's black; the outline keeps the swatch visible. */
+.legend-away {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--muted);
+}
+
+.legend-band {
+  background: rgba(206, 194, 246, 0.25);
+}
+
+/* Play and the counts. */
+.glance-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+  margin-top: 14px;
+  color: var(--ink);
+}
+
+.glance-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Reset to defaults: greyed out while the sliders already sit at the recording's settings. */
+.glance-buttons .pill:disabled {
+  opacity: 0.35;
+  cursor: default;
+  background: transparent;
+  color: inherit;
+  border-color: currentColor;
+}
+
+.glance-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  font-size: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.glance-readout b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.glance-settings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 20px;
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.glance-setting {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.glance-setting > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.glance-setting output {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.glance-setting input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--lavender);
+}
+

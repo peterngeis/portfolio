@@ -52,6 +52,7 @@
 <link rel="stylesheet" href="css/class-demo.css">
 <link rel="stylesheet" href="css/senior-design.css">
 <link rel="stylesheet" href="css/build-photo.css">
+<link rel="stylesheet" href="css/faceforward.css">
 <link rel="stylesheet" href="css/builds.css">
 <link rel="stylesheet" href="css/toolkit.css">
 <link rel="stylesheet" href="css/credentials.css">
@@ -414,13 +415,13 @@
   <section class="split" aria-label="Two sides of my work">
     <a class="panel panel-on-the-clock" href="#on-the-clock">
       <span class="panel-title display-type">On the<br>clock</span>
-      <span class="panel-photo"><img class="panel-image" src="images/exploded.webp" width="480" height="960" alt="" loading="lazy"></span>
-      <span class="panel-description">Integration and test, product sustainment, and a Sandia National Laboratories project.<span class="panel-action">See my experience</span></span>
+      <span class="panel-photo"><img class="panel-image" src="images/exploded.webp" width="960" height="480" alt="" loading="lazy"></span>
+      <span class="panel-description">Radars, Test Sites, and Late Nights.<span class="panel-action">See my experience</span></span>
     </a>
     <a class="panel panel-off-the-clock" href="#off-the-clock">
       <span class="panel-title display-type">Off the<br>clock</span>
-      <span class="panel-photo"><img class="panel-image" src="images/weld_tall.webp" width="366" height="735" alt="" loading="lazy"></span>
-      <span class="panel-description">Liquid-cooled PCs, a ski winch, a go-kart, and more…<span class="panel-action">See my builds</span></span>
+      <span class="panel-photo"><img class="panel-image" src="images/keyboard-full.webp" width="1200" height="556" alt="" loading="lazy"></span>
+      <span class="panel-description">Coolant, Code, and CAD.<span class="panel-action">See my builds</span></span>
     </a>
   </section>
   </div>
@@ -455,7 +456,7 @@
             <h3>M.S. Computer Science</h3>
             <p class="entry-organization">Northeastern University, Khoury College of Computer Sciences</p>
             <p>In September 2025, I started the program while continuing to work full time. 3.83 GPA so far, finishing in May 2028.</p>
-            <a class="entry-link" href="#painter">See a recent systems programming project</a>
+            <a class="entry-link" href="#on-the-clock/class-demo">See a recent systems programming project</a>
           </article>
           <article class="timeline-entry" data-year="2024">
             <p class="entry-dates">January–April 2024</p>
@@ -502,7 +503,7 @@
             <p class="entry-organization">University of Colorado Boulder</p>
             <p>Senior design with Sandia National Laboratories: a payload device that records a model rocket’s flight dynamics and protects the data through impact. Our team won Best Experimental Design and Validation among six universities.</p>
             <p>Summer 2019: global sustainability and macroeconomics at Vesalius College in Brussels.</p>
-            <a class="entry-link" href="#senior-design">See the project</a>
+            <a class="entry-link" href="#on-the-clock/senior-design">See the project</a>
           </article>
         </div>
       </div>
@@ -510,7 +511,7 @@
   </section>
 
   <!-- ========== Class demo: concurrent canvas painter ========== -->
-  <section class="class-demo" aria-labelledby="class-demo-heading">
+  <section class="class-demo" id="class-demo" aria-labelledby="class-demo-heading">
     <div class="wrap">
       <h2 class="section-heading display-type" id="class-demo-heading">Class demo</h2>
 
@@ -522,7 +523,7 @@
                 <canvas id="painter-canvas" width="240" height="240" role="img" aria-label="Animation of painter threads filling a white canvas with shades of one color"></canvas>
                 <p class="painter-status" id="painter-status" hidden>Running painters</p>
               </div>
-              <div class="painter-chart" id="painter-chart" role="slider" tabindex="0" aria-label="Playback position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="painter-chart" id="painter-chart" role="slider" tabindex="0" title="Drag to jump to any moment" aria-label="Playback position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                 <svg viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true"><path class="curve-other"/><path class="curve-current"/><line class="playhead" x1="0" y1="-4" x2="0" y2="104"/></svg>
                 <span class="chart-label chart-label-vertical" aria-hidden="true">Canvas painted</span>
                 <span class="chart-label chart-legend" aria-hidden="true"><span><span class="legend-swatch"></span>Current</span><span><span class="legend-swatch legend-swatch-dashed"></span>Other rate</span></span>
@@ -538,12 +539,9 @@
                 <button class="pill" id="painter-new-run" type="button">New run</button>
               </div>
               <p class="painter-readout" aria-live="off">
-                <span>Frame <b id="painter-frame-number">–</b></span>
                 <span><b id="painter-percent">0%</b> painted</span>
-                <span><b id="painter-count">8</b> painters</span>
                 <span id="painter-tail-label">Last 1% of pixels: <b id="painter-tail-share">–</b> of the work</span>
               </p>
-              <p class="painter-note">A browser re-creation of the painting rules in JavaScript at 240&nbsp;×&nbsp;240, with one painter per logical core on your device. Drag along the chart to scrub.</p>
             </div>
           </div>
           <div class="feature-copy">
@@ -558,6 +556,7 @@
               <li>One painter thread per logical core, each running a randomized depth-first walk with a backtracking stack.</li>
               <li>A grid of striped locks with trylock, so painters skip contested pixels instead of waiting on them.</li>
               <li>A bounded frame queue drained by a dedicated writer thread.</li>
+              <li>The demo re-creates the painting rules in JavaScript at 240&nbsp;×&nbsp;240, with one painter per logical core on your device.</li>
             </ul>
           </div>
         </article>
@@ -737,6 +736,87 @@
           <p><span class="hint-hover">Hover a part to see what it is and open its specs.</span><span class="hint-touch">Tap a part to see what it is and open its specs.</span> <button class="frame-caption-link" type="button" data-drawer="drawer-pc" aria-haspopup="dialog">Build details</button></p>
           <p class="cue" aria-hidden="true">Scroll <span class="cue-line"></span></p>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== FaceForward & the glance filter demo ==========
+    Replays the model's recorded scores through the app's switching rules.-->
+  <section class="faceforward" id="faceforward" aria-labelledby="faceforward-heading">
+    <div class="wrap">
+      <div class="scroll-pause" data-pause="faceforward">
+      <article class="feature">
+        <div class="feature-copy">
+          <h3 id="faceforward-heading">FaceForward</h3>
+          <p class="feature-meta">Personal project, 2026</p>
+          <p>For work across two monitors with a cheap webcam on each, people on calls no longer see the side of my face. FaceForward watches both cameras and sends whichever one I’m facing to a single virtual camera that Zoom, Teams, or Discord can use.</p>
+          <p>It picks the camera using a small model trained on my own photos, so it learns my camera placement, room, and lighting. Collecting photos and training take a few minutes.</p>
+          <ul class="bullet-list">
+            <li>It looks at the outline of my head in each camera and sorts every frame into left, right, or away using a softmax classifier.</li>
+            <li>During inference, the model runs on a separate thread, so the output video maintains a constant FPS while classifying.</li>
+            <li>I test the model on one recording session it wasn't trained on to assess how well it generalizes to new lighting conditions, clothing, or backgrounds.</li>
+            <li>Looking forward to handling OS dependencies this project could be extended in a C++ port as a direct Open Broadcast Software (OBS) plugin.</li>
+          </ul>
+          <p class="glance-intro"><strong class="glance-heading" id="glance-heading">The glance filter.</strong> A glance at the other screen shouldn’t cut the call to a side view, and neither should one bad frame. Each camera’s score is smoothed, and a switch happens only after the other side leads by a clear margin for a set amount of time, the <em>dwell</em>. After a switch, a short <em>hold-off </em>, keeps it from switching again, so the picture never flickers back and forth.</p>
+          <div class="links">
+            <a class="pill" href="https://github.com/peterngeis/FaceForward" target="_blank" rel="noopener">View on GitHub</a>
+          </div>
+        </div>
+        <!-- Shown by js/glance-filter.js once the recording's data (js/faceforward-recording.js) has loaded. -->
+        <div class="scroll-pause" data-pause="faceforward" id="glance-panel" hidden>
+        <div class="feature-media glance-demo" id="glance-demo" role="group" aria-labelledby="glance-heading">
+          <div class="glance-screen">
+            <video id="glance-video" src="images/faceforward-cameras.mp4" poster="images/faceforward-cameras-poster.webp" width="1920" height="540" muted loop playsinline preload="none" aria-label="A recording from both of my webcams; the picture cuts to whichever camera the glance filter puts on air"></video>
+          </div>
+          <div class="glance-cameras">
+            <div class="glance-camera" data-side="0">
+              <canvas class="glance-camera-view" width="160" height="90" aria-hidden="true"></canvas>
+              <span class="glance-camera-name"><span class="legend-block legend-left" aria-hidden="true"></span>Left camera</span>
+              <span class="glance-camera-meter" aria-hidden="true"></span>
+            </div>
+            <div class="glance-camera" data-side="1">
+              <canvas class="glance-camera-view" width="160" height="90" aria-hidden="true"></canvas>
+              <span class="glance-camera-name"><span class="legend-block legend-right" aria-hidden="true"></span>Right camera</span>
+              <span class="glance-camera-meter" aria-hidden="true"></span>
+            </div>
+          </div>
+          <div class="glance-chart" id="glance-chart" role="slider" tabindex="0" title="Drag to jump to any moment" aria-label="Playback position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span class="glance-row-label">No filter</span>
+            <svg class="glance-strip" id="glance-raw" viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true"><path class="strip-left"/><path class="strip-right"/></svg>
+            <span class="glance-row-label glance-lead-label" aria-hidden="true">
+              <span class="glance-lead-names"><span>Right</span><span>Output</span><span>Left</span></span>
+              <span class="glance-lead-ticks"><span>1</span><span>0</span><span>1</span></span>
+            </span>
+            <svg class="glance-curve" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><rect class="glance-band" x="0" width="1000"/><path class="glance-lead"/></svg>
+            <span class="glance-row-label">On air</span>
+            <svg class="glance-strip" id="glance-selected" viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true"><path class="strip-left"/><path class="strip-right"/></svg>
+            <span class="glance-playhead" id="glance-playhead" aria-hidden="true"></span>
+            <span class="glance-legend" aria-hidden="true">
+              <span><span class="legend-block legend-away"></span>Away</span>
+              <span><span class="legend-swatch"></span>Classifier output</span>
+              <span><span class="legend-block legend-band"></span>Margin</span>
+            </span>
+          </div>
+          <div class="glance-controls">
+            <div class="glance-buttons">
+              <button class="pill filled" id="glance-play" type="button">Play</button>
+              <button class="pill" id="glance-reset" type="button" disabled>Reset to defaults</button>
+            </div>
+            <div class="glance-readout">
+              <span>Switches <b id="glance-switches">–</b></span>
+              <span>Switches without the filter <b id="glance-raw-switches">–</b></span>
+              <span>Glances ignored <b id="glance-ignored">–</b></span>
+            </div>
+          </div>
+          <fieldset class="glance-settings">
+            <legend class="visually-hidden">Filter settings</legend>
+            <label class="glance-setting"><span>Dwell <output id="glance-dwell-value" for="glance-dwell">0.5 s</output></span><input type="range" id="glance-dwell" min="0.2" max="3" step="0.1" value="0.5"></label>
+            <label class="glance-setting"><span>Margin <output id="glance-tau-value" for="glance-tau">0.15</output></span><input type="range" id="glance-tau" min="0.05" max="0.85" step="0.01" value="0.15"></label>
+            <label class="glance-setting"><span>Hold-off <output id="glance-holdoff-value" for="glance-holdoff">0.4 s</output></span><input type="range" id="glance-holdoff" min="0" max="1.5" step="0.1" value="0.4"></label>
+          </fieldset>
+        </div>
+        </div>
+      </article>
       </div>
     </div>
   </section>
@@ -933,5 +1013,7 @@
 <script src="js/tinker-trays.js" defer></script>
 <script src="js/video.js" defer></script>
 <script src="js/painter.js" defer></script>
+<script src="js/faceforward-recording.js" defer></script>
+<script src="js/glance-filter.js" defer></script>
 </body>
 </html>
