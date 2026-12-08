@@ -10,7 +10,8 @@
    the top of the gap rather than below it. The ski winch screen below brings its own top padding. */
 .faceforward {
   background: var(--surface);
-  padding: calc(var(--section-gap) * 2) 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--nav-height) + var(--section-gap) * 1.5) 0 calc(var(--section-gap) * 2);
+  scroll-margin-top: calc(-1 * (env(safe-area-inset-top, 0px) + var(--nav-height)));
 }
 
 .faceforward .feature {

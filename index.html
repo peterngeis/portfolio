@@ -824,7 +824,7 @@
   <!-- ========== More builds: the tinker time line and the ski winch and go-kart card, on one screen ==========
        The frame is one screen tall and holds for a moment as you scroll (js/scroll-pause.js). Opening one of the
        line's trays makes it taller than the screen; then it simply scrolls, and holds again once the tray closes. -->
-  <section class="builds" id="builds" aria-label="More builds">
+  <section class="builds" id="builds" aria-labelledby="builds-heading">
     <div class="scroll-pause" data-pause="winch" data-full-screen>
       <div class="winch-frame">
         <div class="wrap">
@@ -832,6 +832,7 @@
                <template> at the end of this file), and data-peek names each one's hover preview (screens with a mouse,
                js/tinker-peeks.js). They're links acting as buttons so the phrases wrap across lines like the rest of
                the sentence. -->
+          <h2 class="section-heading display-type" id="builds-heading">More builds</h2>
           <p class="builds-intro">In my “tinker time,” I <a class="tinker-trigger" href="#builds" role="button" aria-haspopup="dialog" data-drawer="drawer-componentry" data-peek="componentry-peek">model small componentry</a>, build custom liquid-cooled PCs for young professionals, and <a class="tinker-trigger" href="#builds" role="button" aria-haspopup="dialog" data-drawer="drawer-band" data-peek="band-peek">help my roommate’s band with audio engineering</a>.</p>
           <!-- Hover previews (mouse only): several images crossfade; each takes its image's shape. -->
           <div class="tinker-peek" id="componentry-peek" aria-hidden="true">

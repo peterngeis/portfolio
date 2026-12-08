@@ -157,7 +157,7 @@
   .winch-frame {
     --line-room: 330px;
     /* Capped near what a wide photo reaches at full width, so all three projects come out about the same height. */
-    --project-media: clamp(200px, calc(100svh - var(--nav-height) - 56px - var(--line-room)), 300px);
+    --project-media: clamp(200px, calc(100svh - var(--nav-height) - 56px - var(--line-room) - var(--heading-room)), 300px);
   }
 
 

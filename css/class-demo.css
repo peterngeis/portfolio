@@ -6,7 +6,12 @@
 
 .class-demo {
   background: var(--surface);
-  padding: var(--section-gap) 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--heading-space)) 0 var(--section-gap);
+  scroll-margin-top: calc(-1 * (env(safe-area-inset-top, 0px) + var(--nav-height)));
+}
+
+.class-demo .feature {
+  margin-top: var(--heading-space);
 }
 
 /* painter */

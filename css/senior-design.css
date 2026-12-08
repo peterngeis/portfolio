@@ -6,11 +6,12 @@
 
 /* senior design */
 .senior-design {
-  padding: var(--section-gap) 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--heading-space)) 0 var(--section-gap);
+  scroll-margin-top: calc(-1 * (env(safe-area-inset-top, 0px) + var(--nav-height)));
 }
 
 .banner {
-  margin: calc(var(--section-gap) * 2) 0 0;
+  margin: var(--heading-space) 0 0;
 }
 
 .banner img {

@@ -5,8 +5,7 @@
  * Change the palette in :root. --paper is the background, --ink the main text, --lavender the accent.
  */
 
-/* Epilogue from Fontshare, served from fonts/ (SIL Open Font License, fonts/Epilogue-OFL.txt). One variable file
-   covers every weight the page uses (500 to 800). */
+/* Epilogue from Fontshare, served from fonts (SIL Open Font License). */
 @font-face {
   font-family: "Epilogue";
   src: url("../fonts/Epilogue-Variable.woff2") format("woff2");
@@ -35,6 +34,8 @@
   --nav-height: 64px;
   /* Section rhythm: headings sit 2 x --section-gap below the previous section and 2 x --section-gap above their content. */
   --section-gap: clamp(28px, 4.5vh, 52px);
+  /* Above and below a section heading: clears the top bar when a link lands the section flush. */
+  --heading-space: calc(var(--nav-height) + var(--section-gap) * 0.5);
   color-scheme: dark;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
@@ -360,8 +361,10 @@ html.is-animation-paused .motion-toggle-icon {
   border: 2px solid var(--lavender);
 }
 
+/* Trimmed to the capitals' top and the baseline. */
 .section-heading {
   font-size: clamp(40px, 7vw, 112px);
+  text-box: trim-both cap alphabetic;
 }
 
 .feature {

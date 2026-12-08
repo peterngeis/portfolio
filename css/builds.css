@@ -27,7 +27,13 @@
 }
 
 .winch-frame {
-  --project-media: clamp(220px, calc(100svh - var(--nav-height) - 56px - var(--line-room)), 600px);
+  /* The heading's height joins the line's, so the photo still leaves room for both. */
+  --heading-room: calc(clamp(40px, 7vw, 112px) * 0.75 + clamp(16px, 2.5vh, 32px));   /* trimmed to cap height */
+  --project-media: clamp(220px, calc(100svh - var(--nav-height) - 56px - var(--line-room) - var(--heading-room)), 600px);
+}
+
+.winch-frame .section-heading {
+  margin: 0 0 clamp(16px, 2.5vh, 32px);
 }
 
 .winch-frame .builds-intro {
