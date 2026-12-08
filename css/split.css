@@ -1,6 +1,6 @@
 /*
  * split.css
- * The On the clock / Off the clock panels: two colored panes, side by side; phones stack them (css/responsive.css).
+ * The On the clock / Off the clock panels; stacked on portrait screens (css/responsive.css).
  */
 
 /* Exactly one screen tall; js/scroll-pause.js holds it there for a moment (data-full-screen in index.html). */

@@ -81,45 +81,19 @@
     height: 22px;
   }
 
-  /* Phones: the two panels stack, so the photos run the full width. */
-  .split,
+  /* Phones: compact panels, no widening. */
   .split:has(.panel:hover),
   .split:has(.panel:focus-visible) {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: calc(50% + (env(safe-area-inset-top, 0px) + var(--nav-height) - 4px) / 2) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .panel {
-    grid-row: auto;
-    grid-template-rows: auto minmax(0, 1fr) auto;
     row-gap: 16px;
     padding: calc(env(safe-area-inset-top, 0px) + var(--nav-height) + 16px) 16px 20px;
   }
 
-  .panel.panel-off-the-clock {
-    padding-top: 20px;
-  }
-
   .panel-title {
     font-size: clamp(30px, 10vw, 44px);
-  }
-
-  .panel-title br {
-    display: none;
-  }
-
-  /* Photos span the panel; a short row trims backdrop off the top and bottom rather than narrowing them. */
-  .panel-frame {
-    width: 100%;
-    height: min(100cqh, 50cqw);
-    aspect-ratio: auto;
-  }
-
-  /* Keep the photo down to 80px tall; css/split.css hides it under 150px. */
-  @container (min-height: 80px) {
-    .panel-frame {
-      display: block;
-    }
   }
 
   .panel-description {
@@ -239,6 +213,44 @@
   .frame-caption .cue {
     grid-column: 2;
     margin: 0 0 2px;
+  }
+}
+
+@media (max-aspect-ratio: 11/10) {
+  /* Up to 1.1:1: stacked panels; the top one is taller by the nav's padding. */
+  .split,
+  .split:has(.panel:hover),
+  .split:has(.panel:focus-visible) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: calc(50% + (env(safe-area-inset-top, 0px) + var(--nav-height)) / 2) minmax(0, 1fr);
+  }
+
+  .panel {
+    grid-row: auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    padding-top: calc(env(safe-area-inset-top, 0px) + var(--nav-height) + clamp(16px, 2.5vh, 32px));
+  }
+
+  .panel.panel-off-the-clock {
+    padding-top: clamp(16px, 2.5vh, 32px);
+  }
+
+  .panel-title br {
+    display: none;
+  }
+
+  /* Full width, cropped down to 4.8:1. */
+  .panel-frame {
+    width: min(100%, 480cqh);
+    height: min(100cqh, 50cqw);
+    aspect-ratio: auto;
+  }
+
+  /* Show down to 80px tall. */
+  @container (min-height: 80px) {
+    .panel-frame {
+      display: block;
+    }
   }
 }
 
