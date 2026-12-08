@@ -1,7 +1,6 @@
 /*
  * split.css
- * The On the clock / Off the clock panels: two colored panes, side by side on every screen size.
- * Each has a photo that resizes with its panel; phones leave the photos out (css/responsive.css).
+ * The On the clock / Off the clock panels: two colored panes, side by side; phones stack them (css/responsive.css).
  */
 
 /* Exactly one screen tall; js/scroll-pause.js holds it there for a moment (data-full-screen in index.html). */
