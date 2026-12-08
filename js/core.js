@@ -81,7 +81,6 @@ window.Site = (function () {
 
     // Scroll-pause frames, filled in by js/scroll-pause.js:
     pauseFrames: {},
-    measureCount: 0,
 
     clamp(value, minimum, maximum) {
       return value < minimum ? minimum : value > maximum ? maximum : value;
@@ -221,7 +220,6 @@ window.Site = (function () {
     root.classList.remove("is-measuring");
     returnToScrollPlace(scrollPlace);
 
-    Site.measureCount++;
     runEveryFrameFunctionOnce();
   }
 
