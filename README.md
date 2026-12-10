@@ -17,6 +17,7 @@ Parts of the page have their own addresses, listed in `SECTION_LINKS` at the top
 | `petergeis.com/#off-the-clock/faceforward` | FaceForward and the glance filter demo |
 | `petergeis.com/#contact` | Contact footer |
 
+#### File Structure
 
 | Page section | Stylesheet | Script |
 | --- | --- | --- |
@@ -38,6 +39,7 @@ Parts of the page have their own addresses, listed in `SECTION_LINKS` at the top
 | Contact and footer | `css/contact.css` | |
 | Phone and tablet layouts, reduced motion | `css/responsive.css` (keep last) | |
 | Top bar: current chapter, background on phones | | `js/nav.js` |
+| Theme switch: light or dark | | `js/theme.js` |
 | Videos that play while on screen (drop test, keyboard) | | `js/video.js` |
 | Shared helpers, the one animation loop, in-page links, pausing CSS loops in sections marked `data-offscreen-pause` while they're out of sight | | `js/core.js` |
 

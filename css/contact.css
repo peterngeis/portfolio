@@ -11,6 +11,7 @@
   min-height: 100svh;
   background: var(--lavender);
   color: var(--on-lavender);
+  --accent: var(--on-lavender);   /* focus rings here would vanish in lavender */
   /* The top bar floats over the top of this block, so the content starts below it. */
   padding: calc(var(--nav-height) + clamp(16px, 6vh, 96px)) 0 clamp(20px, 3.5vh, 44px);
   /* Links to #contact land with the block flush with the top of the screen (the top bar overlays it). */

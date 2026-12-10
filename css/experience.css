@@ -98,12 +98,12 @@
 }
 
 .rail li.is-complete::before {
-  background: var(--lavender);
+  background: var(--accent);
 }
 
 .rail li.is-complete::after {
-  border-color: var(--lavender);
-  background: var(--lavender);
+  border-color: var(--accent);
+  background: var(--accent);
 }
 
 .dial-title {
@@ -127,7 +127,7 @@
 }
 
 .timeline-entry.is-current {
-  border-left-color: var(--lavender);
+  border-left-color: var(--accent);
 }
 
 .entry-dates {

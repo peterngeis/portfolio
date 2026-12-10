@@ -11,6 +11,7 @@
 
   const PHONE_MAXIMUM_WIDTH = 760;   // matches the phone breakpoint in css/responsive.css
   const SMALLEST_FIT = 0.8;          // the bar's text never shrinks below this share of its size in css/base.css
+  const CROWDED_FIT = 0.85;          // below this, the theme switch leaves the bar so the links stay readable
 
   const navElement = document.querySelector(".nav");
   const barRow = navElement.querySelector(".wrap");
@@ -33,9 +34,9 @@
   let currentLink = null;
 
   // The bar's sizes in css/base.css and css/responsive.css fit common phones, but text width depends on the font that
-  // actually loaded. If the name, the links, and the pause button need more room than the bar has, the text and its
-  // spacing shrink together (through --nav-fit) until they fit. Runs on load, on resize, and when the web font arrives.
-  function fitBar() {
+  // actually loaded. If the name, the links, and the switches need more room than the bar has, the text and its
+  // spacing shrink together (through --nav-fit) until they fit. Returns the share it settled on.
+  function shrinkToFit() {
     navElement.style.removeProperty("--nav-fit");
     let fit = 1;
     for (let pass = 0; pass < 4; pass += 1) {
@@ -44,10 +45,22 @@
       const needed = brand.getBoundingClientRect().width + (parseFloat(rowStyle.columnGap) || 0)
         + linkGroup.getBoundingClientRect().width;
       if (needed <= room || fit <= SMALLEST_FIT) {
-        return;
+        return fit;
       }
       fit = Math.max(SMALLEST_FIT, fit * (room / needed) - 0.005);
       navElement.style.setProperty("--nav-fit", fit.toFixed(3));
+    }
+    return fit;
+  }
+
+  // On the narrowest phones the theme switch would push the text below what the bar used before it had one, so the
+  // switch steps out (.is-crowded) until the phone turns sideways. Runs on load, on resize, and when the web font
+  // arrives.
+  function fitBar() {
+    navElement.classList.remove("is-crowded");
+    if (shrinkToFit() < CROWDED_FIT) {
+      navElement.classList.add("is-crowded");
+      shrinkToFit();
     }
   }
 

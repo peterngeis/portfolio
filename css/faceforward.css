@@ -80,7 +80,7 @@ Sized to the screen height so the whole demo fits in one view on a laptop: 560px
 }
 
 .glance-camera.is-on-air {
-  border-color: var(--lavender);
+  border-color: var(--accent);
   color: var(--ink);
 }
 
@@ -112,7 +112,7 @@ Sized to the screen height so the whole demo fits in one view on a laptop: 560px
   right: 0;
   bottom: 0;
   height: 3px;
-  background: var(--lavender);
+  background: var(--accent);
   transform: scaleX(0);
   transform-origin: left;
 }
@@ -135,7 +135,7 @@ Sized to the screen height so the whole demo fits in one view on a laptop: 560px
 }
 
 .glance-chart:focus-visible {
-  outline: 2px solid var(--lavender);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -206,15 +206,15 @@ Sized to the screen height so the whole demo fits in one view on a laptop: 560px
 }
 
 .strip-left {
-  fill: #4A4658;
+  fill: var(--strip-left);
 }
 
 .strip-right {
-  fill: var(--lavender);
+  fill: var(--strip-right);
 }
 
 .glance-band {
-  fill: var(--lavender);
+  fill: var(--accent);
   opacity: 0.14;
 }
 
@@ -253,11 +253,11 @@ Sized to the screen height so the whole demo fits in one view on a laptop: 560px
 }
 
 .legend-left {
-  background: #4A4658;
+  background: var(--strip-left);
 }
 
 .legend-right {
-  background: var(--lavender);
+  background: var(--strip-right);
 }
 
 /* Away samples leave the strip empty, so they show the chart's black; the outline keeps the swatch visible. */
@@ -267,7 +267,7 @@ Sized to the screen height so the whole demo fits in one view on a laptop: 560px
 }
 
 .legend-band {
-  background: rgba(206, 194, 246, 0.25);
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
 /* Play and the counts. */
@@ -342,6 +342,6 @@ Sized to the screen height so the whole demo fits in one view on a laptop: 560px
 .glance-setting input {
   width: 100%;
   margin: 0;
-  accent-color: var(--lavender);
+  accent-color: var(--accent);
 }
 

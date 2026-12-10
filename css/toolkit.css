@@ -32,7 +32,7 @@
 
 .ticker-row + .ticker-row {
   margin-top: 0.2em;
-  color: var(--lavender);
+  color: var(--accent);
 }
 
 .ticker-track {

@@ -68,7 +68,7 @@ html.motion-enabled.is-hero-ready:not(.loader-seen) .loader {
   letter-spacing: 0;
   font-weight: 600;
   padding-top: 0.25em;
-  color: var(--lavender);
+  color: var(--accent);
 }
 
 .loader-bar {
@@ -81,7 +81,7 @@ html.motion-enabled.is-hero-ready:not(.loader-seen) .loader {
 .loader-bar-fill {
   display: block;
   height: 100%;
-  background: var(--lavender);
+  background: var(--accent);
   transform-origin: left;
   animation: loader-fill 1.4s cubic-bezier(0.3, 0.6, 0.2, 1) both;
 }
@@ -279,17 +279,17 @@ html.motion-enabled .cue-line {
 
 .hero-reveal .hero-meta {
   position: relative;   /* paint above the photo */
-  color: rgba(255, 255, 255, 0.82);
-  border-top-color: rgba(255, 255, 255, 0.82);
+  color: var(--on-photo-muted);
+  border-top-color: var(--on-photo-muted);
 }
 
 .hero-reveal .hero-meta b,
 .hero-reveal .cue {
-  color: #FFFFFF;
+  color: var(--on-photo);
 }
 
 .hero-reveal .cue-line {
-  background: #FFFFFF;
+  background: var(--on-photo);
 }
 
 .radar {
@@ -301,7 +301,7 @@ html.motion-enabled .cue-line {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   font-size: clamp(7.5px, 0.7vw, 12px);
   line-height: 1.14;
-  color: var(--lavender);   /* the same lavender as the outgoing pulses */
+  color: var(--accent);   /* the same color as the outgoing pulses */
   white-space: pre;
   opacity: 0;
   width: 56ch;
@@ -365,7 +365,7 @@ html.motion-enabled .is-offscreen .cue-line {
 
 .radar-readout {
   display: block;
-  color: var(--lavender);
+  color: var(--accent);
   margin-bottom: 0.8em;
   font-variant-numeric: tabular-nums;
 }
@@ -381,14 +381,14 @@ html.motion-enabled .is-offscreen .cue-line {
 }
 
 .radar-beams .beam-track {
-  stroke: var(--lavender);
+  stroke: var(--accent);
   stroke-width: 1;
   stroke-dasharray: 2 7;
   opacity: 0.22;
 }
 
 .radar-beams .beam-pulse-out {
-  stroke: var(--lavender);
+  stroke: var(--accent);
   stroke-width: 3;
   stroke-linecap: round;
 }
@@ -402,11 +402,11 @@ html.motion-enabled .is-offscreen .cue-line {
 
 .radar-target-layer {
   mix-blend-mode: difference;
-  color: var(--lavender);
+  color: var(--target-tint);
 }
 
 .radar-target-layer.is-scanning {
-  color: #FFFFFF;
+  color: var(--white);
 }
 
 .radar-target-layer .target-reticle {

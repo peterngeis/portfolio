@@ -47,18 +47,26 @@
     content: none;
   }
 
-  .motion-toggle {
+  .motion-toggle,
+  .theme-toggle {
     width: 28px;
     height: 28px;
   }
 
+  .nav-switches {
+    gap: 8px;
+  }
+
   /* While the experience timeline is on screen (js/nav.js adds .is-solid), the top bar gets a solid
-     background instead of the color-inversion effect, so it never overlaps the text scrolling underneath. */
+     background instead of the color-inversion effect, so it never overlaps the text scrolling underneath.
+     Without the inversion, it takes the theme's ink and paper. */
   .nav {
     transition: background-color 0.2s ease;
   }
 
   .nav.is-solid {
+    --nav-ink: var(--ink);
+    --nav-paper: var(--paper);
     mix-blend-mode: normal;
     background: var(--paper);
   }

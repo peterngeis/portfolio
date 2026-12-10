@@ -54,13 +54,13 @@
   color: inherit;
   cursor: pointer;
   text-decoration: underline;
-  text-decoration-color: var(--lavender);
+  text-decoration-color: var(--accent);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
 
 .tinker-trigger:hover {
-  color: var(--lavender);
+  color: var(--accent);
 }
 
 /* ---------- Projects: the ski winch card ----------
@@ -96,7 +96,7 @@
 }
 
 .project-media video {
-  background: #FFFFFF;
+  background: var(--white);
 }
 
 .project-text {
@@ -146,7 +146,7 @@
 
 a.project-action:hover,
 a.project-action:focus-visible {
-  color: var(--lavender);
+  color: var(--accent);
 }
 
 a.project-action:hover::before {
@@ -165,7 +165,7 @@ a.project-action:hover::before {
   border-radius: 6px;
   overflow: hidden;
   background: var(--slate);
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--photo-shadow);
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.2s ease, height 0.35s ease;
@@ -253,7 +253,7 @@ a.project-action:hover::before {
 }
 
 .drawer::backdrop {
-  background: rgba(8, 14, 18, 0.55);
+  background: var(--scrim);
 }
 
 .drawer-scroll-area {
@@ -324,10 +324,10 @@ a.project-action:hover::before {
 
 /* The white matches the render's background while the first frame loads. */
 .drawer-photos video {
-  background: #FFFFFF;
+  background: var(--white);
 }
 
 /* The band's animation is white line art on black, so it waits on black rather than white. */
 .drawer-photos video.video-dark {
-  background: #000000;
+  background: var(--black);
 }
