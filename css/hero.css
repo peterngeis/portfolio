@@ -301,7 +301,8 @@ html.motion-enabled .cue-line {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   font-size: clamp(7.5px, 0.7vw, 12px);
   line-height: 1.14;
-  color: var(--accent);   /* the same color as the outgoing pulses */
+  color: var(--accent-text);
+  font-weight: 700;   /* increasing weight for better visibility */
   white-space: pre;
   opacity: 0;
   width: 56ch;
@@ -359,13 +360,14 @@ html.motion-enabled .is-offscreen .cue-line {
   margin-top: 1em;
   color: var(--muted);
   font-family: var(--font-family);
+  font-weight: 400;
   font-size: max(8px, 1.05em);
   white-space: nowrap;
 }
 
 .radar-readout {
   display: block;
-  color: var(--accent);
+  color: var(--accent-text);
   margin-bottom: 0.8em;
   font-variant-numeric: tabular-nums;
 }

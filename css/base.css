@@ -21,11 +21,11 @@
   --black: #000000;
   --lavender: #CEC2F6;                      /* the Off the clock panel */
   --on-lavender: var(--black);
-  --violet: #5A43E0;
+  --violet: #5A43E0;                        /* links on the white part cards */
   --on-photo: var(--white);
   --on-photo-muted: rgba(255, 255, 255, 0.82);
   --on-photo-shadow: rgba(0, 0, 0, 0.35);
-  --scrim: rgba(8, 14, 18, 0.55);           /* shade along a photo's edge */
+  --scrim: rgba(8, 14, 18, 0.55);           /* shade along a photo's edge, and behind the side pane */
   --scrim-strong: rgba(8, 14, 18, 0.62);
   --hotspot-fill: rgba(17, 32, 42, 0.35);
   --card-background: var(--white);          /* the part cards on the build photo */
@@ -41,15 +41,20 @@
   --text: #DAD7E4;
   --muted: #918DA0;
   --line: #26242E;
-  --accent: var(--lavender);
+  --accent: var(--lavender);                /* lavender as a line, a fill, or large type on the page */
+  --on-accent: var(--on-lavender);          /* type on an accent fill */
+  --accent-text: var(--accent);             /* the accent for small type; a shade deeper in the light theme */
+  --tone-base: #1E1137;                     /* what the glance chart's tones of the accent are mixed toward */
   --on-slate: var(--ink);
   --on-slate-muted: #9C98AB;
   --photo-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
   --map-line: #6E6A7C;
   --map-border: #3B3847;
-  --strip-left: #4A4658;                    /* the glance filter's left camera; the right camera is the accent */
-  --strip-right: var(--accent);
   --target-tint: var(--lavender);           /* the radar target, which blends by difference (css/hero.css) */
+  --strip-right: var(--accent);
+  --strip-left: color-mix(in oklch, var(--accent) 60%, var(--tone-base));
+  --strip-away: color-mix(in oklch, var(--accent) 25%, var(--tone-base));
+  /* Tints of the ink, so they follow the theme on their own. */
   --loader-track: color-mix(in srgb, var(--ink) 14%, transparent);
   --map-fill: color-mix(in srgb, var(--ink) 2.5%, transparent);
 
@@ -77,12 +82,18 @@
   --text: #2A2830;
   --muted: #5F5B69;
   --line: #D2CFDA;
-  --accent: var(--violet);
+  /* The accent: lavender with more color, deep enough to show on pale paper. 
+       --accent: #7D51D2;  --on-accent: var(--white);   4.8 / 4.1   deepest
+       --accent: #855DD7;  --on-accent: var(--black);   4.2 / 3.6
+       --accent: #906DDD;  --on-accent: var(--black);   3.5 / 3.0   lightest */
+  --accent: #855DD7;
+  --on-accent: var(--black);
+  --accent-text: color-mix(in oklch, var(--accent) 78%, var(--ink));
+  --tone-base: var(--paper);
   --on-slate-muted: var(--muted);
   --photo-shadow: 0 18px 50px rgba(30, 25, 50, 0.25);
   --map-line: #8E8AA0;
   --map-border: #D3D0DD;
-  --strip-left: #A39FB3;
   --target-tint: color-mix(in srgb, var(--lavender) 50%, var(--white));   /* near black on the paper, lavender on the photo */
   color-scheme: light;
 }
@@ -215,22 +226,11 @@ section[tabindex="-1"]:focus {
   transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
 }
 
-.pill.filled {
-  background: var(--ink);
-  color: var(--paper);
-  border-color: var(--ink);
-}
-
-.pill.filled:hover {
-  background: var(--lavender);
-  border-color: var(--lavender);
-  color: var(--on-lavender);
-}
-
-.pill:not(.filled):hover {
-  background: var(--ink);
-  color: var(--paper);
-  border-color: var(--ink);
+/* Every pill is outlined and fills with the accent on hover. */
+.pill:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
 }
 
 .pill .play-icon {
@@ -494,7 +494,7 @@ html.is-animation-paused .motion-toggle-icon {
 
 .timeline-entry a:hover,
 .feature a:not(.pill):hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* Switching themes via theme.js, color transitions sit the switch out so everything changes at once.

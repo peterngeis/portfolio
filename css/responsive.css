@@ -201,6 +201,17 @@
     font-size: clamp(64px, min(20vw, 21vh), 110px);
   }
 
+  /* The footer note takes its own row under the copyright and font credit. */
+  .footer-credits {
+    grid-template-columns: 1fr auto;
+  }
+
+  .footer-note {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    text-align: left;
+  }
+
   /* Build photo caption: the instructions wrap in their own column, so the Scroll cue sits beside them
   at the bottom right instead of dropping onto a row of its own underneath. */
   .frame-caption {

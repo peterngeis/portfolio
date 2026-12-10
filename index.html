@@ -554,7 +554,7 @@
                 <span class="chart-label chart-label-horizontal" aria-hidden="true">Playback time</span>
               </div>
               <div class="painter-controls">
-                <button class="pill filled" id="painter-play" type="button">Play</button>
+                <button class="pill" id="painter-play" type="button">Play</button>
                 <fieldset class="segmented-control" id="painter-render-rate">
                   <legend class="visually-hidden">Render rate</legend>
                   <input type="radio" name="rate" id="render-rate-linear" value="linear"><label for="render-rate-linear">Linear</label>
@@ -823,7 +823,7 @@
           </div>
           <div class="glance-controls">
             <div class="glance-buttons">
-              <button class="pill filled" id="glance-play" type="button">Play</button>
+              <button class="pill" id="glance-play" type="button">Play</button>
               <button class="pill" id="glance-reset" type="button" disabled>Reset to defaults</button>
             </div>
             <div class="glance-readout">
@@ -943,15 +943,18 @@
 <!-- ========== Contact ========== -->
 <footer class="contact" id="contact" aria-labelledby="contact-heading">
   <div class="wrap">
-    <h2 class="display-type" id="contact-heading">Get in<br>touch</h2>
-    <p class="contact-intro">I’m always glad to talk about test systems, embedded software, or someone’s next PC build.</p>
-    <a class="email-link" href="mailto:peterngeis@gmail.com">peterngeis@gmail.com</a>
-    <div class="contact-buttons">
-      <a class="pill" href="https://www.linkedin.com/in/peterngeis/" target="_blank" rel="noopener">LinkedIn</a>
-      <a class="pill" href="https://github.com/peterngeis" target="_blank" rel="noopener">GitHub</a>
-      <a class="pill" href="https://drive.google.com/file/d/1tQSf-gUoQpiIY4QyLF8mrFGBRCmsN-kr/view?usp=sharing" target="_blank" rel="noopener">View Resumé</a>
+    <!-- The card is as wide as the heading, js/contact.js sizes the email -->
+    <div class="contact-card">
+      <h2 class="display-type" id="contact-heading">Get in<br>touch</h2>
+      <p class="contact-intro">I’m always glad to talk about test systems, embedded software, or someone’s next PC build.</p>
+      <a class="email-link" href="mailto:peterngeis@gmail.com">peterngeis@gmail.com</a>
+      <div class="contact-buttons">
+        <a class="pill" href="https://www.linkedin.com/in/peterngeis/" target="_blank" rel="noopener">LinkedIn</a>
+        <a class="pill" href="https://github.com/peterngeis" target="_blank" rel="noopener">GitHub</a>
+        <a class="pill" href="https://drive.google.com/file/d/1tQSf-gUoQpiIY4QyLF8mrFGBRCmsN-kr/view?usp=sharing" target="_blank" rel="noopener">View Resumé</a>
+      </div>
     </div>
-    <div class="footer-credits"><span>© 2026 Peter Geis</span><span>Set in <a href="https://www.fontshare.com/fonts/epilogue" target="_blank" rel="noopener">Epilogue</a></span></div>
+    <div class="footer-credits"><span>© 2026 Peter Geis</span><span class="footer-note">This site doesn’t collect analytics. Between visits it saves only your light or dark choice in browser. To clear the choice, remove this site’s data.</span><span>Set in <a href="https://www.fontshare.com/fonts/epilogue" target="_blank" rel="noopener">Epilogue</a></span></div>
   </div>
 </footer>
 
@@ -1011,6 +1014,7 @@
   <p>I did the sound engineering, mixing, and studio setup for their 2023 album <i>Artificial Baby</i>, and helped run their small shows.</p>
   <div class="links">
     <a class="pill" href="https://open.spotify.com/track/75Q1ohpPoDaoib7PHnl7px" target="_blank" rel="noopener"><span class="play-icon" aria-hidden="true"></span>Listen to “Ms. Don McLean” on Spotify</a>
+    <a class="pill" href="https://dogsingreen.bandcamp.com/track/sky-song" target="_blank" rel="noopener"><span class="play-icon" aria-hidden="true"></span>Listen to “Sky Song” on Bandcamp</a>
   </div>
   <!-- The poster and the animation sit side by side at their natural size. js/video.js plays the animation while it's on screen in the pane. -->
   <div class="drawer-photos">
@@ -1034,6 +1038,7 @@
 <script src="js/experience.js" defer></script>
 <script src="js/build-photo.js" defer></script>
 <script src="js/toolkit.js" defer></script>
+<script src="js/contact.js" defer></script>
 <script src="js/nav.js" defer></script>
 <script src="js/drawer.js" defer></script>
 <script src="js/tinker-trays.js" defer></script>

@@ -60,7 +60,7 @@
 }
 
 .tinker-trigger:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* ---------- Projects: the ski winch card ----------
@@ -146,7 +146,7 @@
 
 a.project-action:hover,
 a.project-action:focus-visible {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 a.project-action:hover::before {
