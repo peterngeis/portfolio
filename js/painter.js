@@ -2,10 +2,10 @@
  * painter.js
  * The class demo: a browser re-creation of the concurrent canvas painter.
  *
- * Run the painters once, recording the order pixels were painted, plays that
- * recording back at a fixed frame rate. The two render rates only change which recorded
- * moments become frames:
- *   linear      every frame covers an equal share of the painters' work
+ * Runs the painters once in wasm/painter.c (compiled to WebAssembly), recording the order
+ * pixels were painted, and plays that recording back at a fixed frame rate. The two render
+ * rates only change which recorded moments become frames:
+ *   linear      every frame covers an equal share of the painters' rounds
  *   non-linear  frames are spaced by pixels painted, slowing near the end
  */
 (function (Site) {
@@ -15,7 +15,7 @@
   /* ---------- Settings you can tweak ---------- */
 
   const PAINTER = {
-    size: 240,             // canvas width and height in pixels
+    size: 240,             // canvas width and height in pixels (up to 512)
     framesPerSecond: 36,   // playback frame rate
     holdStart: 12,         // frames held on the starting dots
     holdEnd: 20,           // frames held on the finished canvas
@@ -40,9 +40,6 @@
   const painterCount = Math.max(4, Math.min(16, navigator.hardwareConcurrency || 8));
 
   const BASE_COLORS = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 0, 255], [0, 255, 255]];
-  // The eight directions a painter can step, as x and y offsets.
-  const DIRECTION_X = [-1, -1, 0, 1, 1, 1, 0, -1];
-  const DIRECTION_Y = [0, 1, 1, 1, 0, -1, -1, -1];
 
   const FRAMES_PER_SECOND = PAINTER.framesPerSecond;
   const HOLD_START_FRAMES = PAINTER.holdStart;
@@ -83,7 +80,17 @@
 
   /* ---------- Recording: run the painters once ---------- */
 
-  function startRecording() {
+  let painterModule = null;   // wasm/painter.wasm's exports, once loaded
+
+  function loadPainters() {
+    if (!painterModule) {
+      painterModule = WebAssembly.instantiateStreaming(fetch("wasm/painter.wasm"))
+        .then((result) => result.instance.exports);
+    }
+    return painterModule;
+  }
+
+  function startRecording(painters) {
     if (!isFirstRun) {
       baseColorIndex = (Math.random() * BASE_COLORS.length) | 0;
     }
@@ -97,190 +104,23 @@
       shades.push([(baseColor[0] * brightness) | 0, (baseColor[1] * brightness) | 0, (baseColor[2] * brightness) | 0]);
     }
 
-    const owner = new Int16Array(pixelCount);   // which painter owns each pixel (-1 = still white)
-    owner.fill(-1);
-    const paintOrder = new Int32Array(pixelCount);          // the pixel painted at each moment
-    const paintedBy = new Uint8Array(pixelCount);           // the painter who painted it
-    const stepsWhenPainted = new Float64Array(pixelCount); // how many steps the painters had taken by then
-
-    // Painters start on an even grid across the canvas.
-    const gridColumns = Math.ceil(Math.sqrt(painterCount));
-    const gridRows = Math.ceil(painterCount / gridColumns);
-    const spacingX = Math.floor(canvasWidth / (gridColumns + 1));
-    const spacingY = Math.floor(canvasHeight / (gridRows + 1));
-    const painters = [];
-    let paintedCount = 0;
-    let stepCount = 0;
-    const directionOrder = [0, 1, 2, 3, 4, 5, 6, 7];
-
-    function paintPixel(pixelIndex, painterId) {
-      if (owner[pixelIndex] < 0) {
-        paintOrder[paintedCount] = pixelIndex;
-        paintedBy[paintedCount] = painterId;
-        stepsWhenPainted[paintedCount] = stepCount;
-        paintedCount++;
-      }
-      owner[pixelIndex] = painterId;
-    }
-
-    for (let painterId = 0; painterId < painterCount; painterId++) {
-      const x = spacingX + (painterId % gridColumns) * spacingX;
-      const y = spacingY + Math.floor(painterId / gridColumns) * spacingY;
-      const startPixel = y * canvasWidth + x;
-      painters.push({ x, y, trail: [startPixel] });   // the trail is the path to backtrack along
-      paintPixel(startPixel, painterId);
-    }
-
-    // A painter may only paint next to a pixel of its own color.
-    function touchesOwnColor(x, y, painterId) {
-      for (let direction = 0; direction < 8; direction++) {
-        const neighborX = x + DIRECTION_X[direction];
-        const neighborY = y + DIRECTION_Y[direction];
-        const isOnCanvas = neighborX >= 0 && neighborX < canvasWidth && neighborY >= 0 && neighborY < canvasHeight;
-        if (isOnCanvas && owner[neighborY * canvasWidth + neighborX] === painterId) {
-          return true;
-        }
-      }
-      return false;
-    }
-
-    function tryMove(painter, painterId, direction) {
-      const x = painter.x + DIRECTION_X[direction];
-      const y = painter.y + DIRECTION_Y[direction];
-      if (x < 0 || x >= canvasWidth || y < 0 || y >= canvasHeight) {
-        return false;
-      }
-      const pixelIndex = y * canvasWidth + x;
-      const currentOwner = owner[pixelIndex];
-      const isWhiteOrOwn = currentOwner < 0 || currentOwner === painterId;
-      if (!isWhiteOrOwn) {
-        return false;
-      }
-      if (painter.trail.length > 1 && !touchesOwnColor(x, y, painterId)) {
-        return false;
-      }
-      paintPixel(pixelIndex, painterId);
-      painter.x = x;
-      painter.y = y;
-      painter.trail.push(pixelIndex);
-      return true;
-    }
-
-    // One step: try a random direction, then the other seven in random order, then backtrack.
-    function stepPainter(painter, painterId) {
-      stepCount++;
-      const firstChoice = (Math.random() * 8) | 0;
-      if (tryMove(painter, painterId, firstChoice)) {
-        return;
-      }
-      for (let position = 7; position > 0; position--) {
-        const swapWith = (Math.random() * (position + 1)) | 0;
-        const held = directionOrder[position];
-        directionOrder[position] = directionOrder[swapWith];
-        directionOrder[swapWith] = held;
-      }
-      for (let position = 0; position < 8; position++) {
-        if (directionOrder[position] !== firstChoice && tryMove(painter, painterId, directionOrder[position])) {
-          return;
-        }
-      }
-      if (painter.trail.length > 1) {
-        painter.trail.pop();
-        const previousPixel = painter.trail[painter.trail.length - 1];
-        painter.x = previousPixel % canvasWidth;
-        painter.y = (previousPixel / canvasWidth) | 0;
-      }
-    }
-
-    // Runs the painters for up to `budget` milliseconds. Returns true once the canvas is full.
-    const newRecording = {
-      paintOrder,
-      paintedBy,
-      stepsWhenPainted,
-      shades,
-      isDone: false,
-      paintedCount: 0,
-      totalSteps: 0,
-      runForMilliseconds(budget) {
-        const startTime = performance.now();
-        while (paintedCount < pixelCount && stepCount < STEP_LIMIT) {
-          for (let round = 0; round < 1024 && paintedCount < pixelCount; round++) {
-            for (let painterId = 0; painterId < painterCount; painterId++) {
-              stepPainter(painters[painterId], painterId);
-            }
-          }
-          if (performance.now() - startTime > budget) {
-            break;
-          }
-        }
-        newRecording.paintedCount = paintedCount;
-        newRecording.totalSteps = stepCount;
-        return paintedCount >= pixelCount || stepCount >= STEP_LIMIT;
-      }
-    };
-    recording = newRecording;
+    const seed = crypto.getRandomValues(new Uint32Array(2));
+    painters.start(canvasWidth, painterCount, STEP_LIMIT, seed[0], seed[1]);
+    recording = { shades, isDone: false };
   }
 
-  /* ---------- Frame schedules for the two render rates ---------- */
+  function finishRecording(painters) {
+    painters.build_schedules(HOLD_START_FRAMES, HOLD_END_FRAMES, TARGET_FRAMES);
 
-  // A schedule lists, for every frame, how many of the recorded pixels are drawn.
-  function buildFrameSchedules() {
-    const recordedPixels = recording.paintedCount;
-    const areaRatio = pixelCount / 1166400;   // this canvas compared to the 1080 x 1080 original
-
-    // Non-linear: frames are spaced by pixels painted (the formula from the C version),
-    // so the schedule slows down near the end.
-    const nonlinear = [];
-    for (let frame = 0; frame < HOLD_START_FRAMES; frame++) {
-      nonlinear.push(painterCount);
-    }
-    let pixelsInFrame = painterCount;
-    while (pixelsInFrame < recordedPixels) {
-      nonlinear.push(pixelsInFrame);
-      const fractionPainted = pixelsInFrame / pixelCount;
-      const pixelsRemaining = pixelCount - pixelsInFrame;
-      const framesRemaining = TARGET_FRAMES * (1 - fractionPainted) + 12;
-      const largestStep = fractionPainted > 0.97 ? 200 : fractionPainted > 0.9 ? 600 : 2500;
-      let step = Math.floor(pixelsRemaining / framesRemaining);
-      step = Math.min(step, Math.max(1, Math.round(largestStep * areaRatio * 4)));
-      step = Math.max(step, 1);
-      pixelsInFrame += step;
-    }
-    for (let frame = 0; frame < HOLD_END_FRAMES + 1; frame++) {
-      nonlinear.push(recordedPixels);
-    }
-    frameSchedules.nonlinear = nonlinear;
-
-    // Linear: every frame covers an equal share of the painters' steps.
-    const linear = [];
-    for (let frame = 0; frame < HOLD_START_FRAMES; frame++) {
-      linear.push(painterCount);
-    }
-    const stepsWhenPainted = recording.stepsWhenPainted;
-    const totalSteps = recording.totalSteps;
-    for (let frameNumber = 1; frameNumber <= TARGET_FRAMES; frameNumber++) {
-      const targetSteps = totalSteps * frameNumber / TARGET_FRAMES;
-      // Binary search: the first pixel painted after `targetSteps` steps.
-      let low = 0;
-      let high = recordedPixels;
-      while (low < high) {
-        const middle = (low + high) >> 1;
-        if (stepsWhenPainted[middle] <= targetSteps) {
-          low = middle + 1;
-        } else {
-          high = middle;
-        }
-      }
-      linear.push(low);
-    }
-    for (let frame = 0; frame < HOLD_END_FRAMES; frame++) {
-      linear.push(recordedPixels);
-    }
-    frameSchedules.linear = linear;
-
-    // How much of the total work the last 1% of pixels took.
-    const firstOfLastPercent = Math.floor(recordedPixels * 0.99);
-    tailReadout.textContent = Math.round(100 * (1 - stepsWhenPainted[firstOfLastPercent] / totalSteps)) + "%";
+    // Copied out of wasm memory, which the next run reuses.
+    const memory = painters.memory.buffer;
+    const paintedCount = painters.painted_count();
+    recording.paintOrder = new Int32Array(memory, painters.paint_order(), paintedCount).slice();
+    recording.paintedBy = new Uint8Array(memory, painters.painted_by(), paintedCount).slice();
+    recording.isDone = true;
+    frameSchedules.linear = new Int32Array(memory, painters.linear_schedule(), painters.linear_length()).slice();
+    frameSchedules.nonlinear = new Int32Array(memory, painters.nonlinear_schedule(), painters.nonlinear_length()).slice();
+    tailReadout.textContent = painters.tail_share() + "%";   // share of the rounds the last 1% of pixels took
   }
 
   /* ---------- Chart ---------- */
@@ -356,31 +196,45 @@
       return;
     }
     isRecording = true;
-    startRecording();
+    statusLabel.textContent = "Running " + painterCount + " painters…";
     statusLabel.hidden = false;
 
-    // Record in short slices so the page stays responsive while the painters run.
-    (function runNextSlice() {
-      const isFinished = recording.runForMilliseconds(14);
-      statusLabel.textContent = "Running " + painterCount + " painters… " + Math.floor(recording.paintedCount / pixelCount * 100) + "%";
-      if (!isFinished) {
-        setTimeout(runNextSlice, 0);
-        return;
-      }
+    loadPainters().then((painters) => {
+      startRecording(painters);
+
+      // Record in short slices so the page stays responsive while the painters run.
+      (function runNextSlice() {
+        if (!recording) {   // "New run" was pressed mid-recording
+          startRecording(painters);
+        }
+        const startTime = performance.now();
+        let isFinished = false;
+        while (!isFinished && performance.now() - startTime < 14) {
+          isFinished = painters.run(256);
+        }
+        statusLabel.textContent = "Running " + painterCount + " painters… " + Math.floor(painters.painted_count() / pixelCount * 100) + "%";
+        if (!isFinished) {
+          setTimeout(runNextSlice, 0);
+          return;
+        }
+        finishRecording(painters);
+        isRecording = false;
+        statusLabel.hidden = true;
+        drawCurves();
+        clearCanvas();
+        showFrame(0);
+        if (playWhenReady) {
+          playWhenReady = false;
+          play();
+        } else {
+          playButton.textContent = "Play";
+        }
+      })();
+    }, (error) => {
+      console.error("painter.wasm failed to load:", error);
       isRecording = false;
-      recording.isDone = true;
-      statusLabel.hidden = true;
-      buildFrameSchedules();
-      drawCurves();
-      clearCanvas();
-      showFrame(0);
-      if (playWhenReady) {
-        playWhenReady = false;
-        play();
-      } else {
-        playButton.textContent = "Play";
-      }
-    })();
+      statusLabel.textContent = "The painters couldn't load.";
+    });
   }
 
   function advancePlayback(now) {

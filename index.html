@@ -572,15 +572,15 @@
             <h3 id="painter-heading">Concurrent canvas painter</h3>
             <p class="feature-meta">Northeastern University, 2026</p>
             <p>I explored CPU and memory bandwidth limits by adapting a multi-threaded random-painting assignment into a concurrent pipeline that streams canvas snapshots into video.</p>
-            <p>Painters fill most of the canvas quickly, then spend the rest of the run blocking and backtracking over the last white pixels.
-              A linear frame rate makes that early concurrent progress flash by, but demonstrates the bottleneck of a single thread filling the remaining pixels.
+            <p>Painters fill most of the canvas quickly, then spend the rest of the run wandering over their own paint in search of the last white pixels.
+              A linear frame rate makes that early concurrent progress flash by, but demonstrates the bottleneck of painters randomly searching for the remaining pixels.
               A non-linear render rate based on the percent painted creates a satisfying visual effect of consistent progress.</p>
             <p>In prototyping, frames were written to disk, but I extended the project to stream frames straight into NVIDIA’s H.264 encoder through FFmpeg.</p>
             <ul class="bullet-list">
-              <li>One painter thread per logical core, each running a randomized depth-first walk with a backtracking stack.</li>
+              <li>One painter thread per logical core, each running a random walk.</li>
               <li>A grid of striped locks with trylock, so painters skip contested pixels instead of waiting on them.</li>
               <li>A bounded frame queue drained by a dedicated writer thread.</li>
-              <li>The demo re-creates the painting rules in JavaScript at 240&nbsp;×&nbsp;240, with one painter per logical core on your device.</li>
+              <li>The demo runs the painting rules in C compiled to WebAssembly at 240&nbsp;×&nbsp;240, with one painter per logical core on your device, taking turns in rounds rather than running as threads.</li>
             </ul>
           </div>
         </article>
