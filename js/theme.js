@@ -19,6 +19,7 @@
   let picked = readPick();   // the visitor's choice, or null while following the device
   let askedFor = null;       // the theme the latest press asked for, until it shows (a reveal applies it a frame later)
   let revealCount = 0;
+  let turns = 0;
 
   function readPick() {
     try {
@@ -51,6 +52,9 @@
   function showTheme() {
     const theme = picked || deviceTheme();
     if (root.dataset.theme !== theme) {
+      if (toggle) {
+        toggle.style.setProperty("--turns", ++turns);
+      }
       root.classList.add("is-theme-switching");
       root.dataset.theme = theme;
       requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("is-theme-switching")));
@@ -72,21 +76,13 @@
     showTheme();
   }
 
-  // The new theme opens through a circle grown from the switch (css/base.css) while the old one holds still.
+  // The new theme sweeps in behind a line from the centroid (css/base.css) while the old one holds still.
   function revealTheme(theme) {
-    const key = toggle.getBoundingClientRect();
-    const x = key.left + key.width / 2;
-    const y = key.top + key.height / 2;
-    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-    root.style.setProperty("--reveal-x", `${x.toFixed(1)}px`);
-    root.style.setProperty("--reveal-y", `${y.toFixed(1)}px`);
-    root.style.setProperty("--reveal-radius", `${Math.ceil(radius)}px`);
     root.classList.add("is-theme-reveal");
     const reveal = ++revealCount;
     const finish = () => {
-      if (reveal === revealCount) {   // a second press mid-reveal keeps its own circle
+      if (reveal === revealCount) {   // a second press mid-reveal keeps its own sweep
         root.classList.remove("is-theme-reveal");
-        ["--reveal-x", "--reveal-y", "--reveal-radius"].forEach((name) => root.style.removeProperty(name));
       }
     };
     const transition = document.startViewTransition(() => useTheme(theme));
