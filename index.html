@@ -778,13 +778,10 @@
           <ul class="bullet-list">
             <li>It looks at the outline of my head in each camera and sorts every frame into left, right, or away using a softmax classifier.</li>
             <li>During inference, the model runs on a separate thread, so the output video maintains a constant FPS while classifying.</li>
-            <li>I test the model on one recording session it wasn't trained on to assess how well it generalizes to new lighting conditions, clothing, or backgrounds.</li>
-            <li>Looking forward to handling OS dependencies this project could be extended in a C++ port as a direct Open Broadcast Software (OBS) plugin.</li>
+            <li>I tested the model on one recording session it wasn't trained on to assess how well it generalizes to new lighting conditions, clothing, or backgrounds.</li>
+            <li>Looking forward to handling OS dependencies, I am in the process of developing a C++ port as a direct Open Broadcast Software (OBS) plugin.</li>
           </ul>
           <p class="glance-intro"><strong class="glance-heading" id="glance-heading">The glance filter.</strong> A glance at the other screen shouldn’t cut the call to a side view, and neither should one bad frame. Each camera’s score is smoothed, and a switch happens only after the other side leads by a clear margin for a set amount of time, the <em>dwell</em>. After a switch, a short <em>hold-off </em>, keeps it from switching again, so the picture never flickers back and forth.</p>
-          <div class="links">
-            <a class="pill" href="https://github.com/peterngeis/FaceForward" target="_blank" rel="noopener">View on GitHub</a>
-          </div>
         </div>
         <!-- Shown by js/glance-filter.js once the recording's data (js/faceforward-recording.js) has loaded. -->
         <div class="scroll-pause" data-pause="faceforward" id="glance-panel" hidden>
