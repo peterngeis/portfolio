@@ -277,7 +277,18 @@ window.Site = (function () {
   function scrollGoalFor(target) {
     const padding = (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0) + (parseFloat(getComputedStyle(target).scrollMarginTop) || 0);
     const largest = document.documentElement.scrollHeight - window.innerHeight;
-    return Site.clamp(Math.round(target.getBoundingClientRect().top + window.scrollY - padding), 0, Math.max(0, largest));
+    let goal = target.getBoundingClientRect().top + window.scrollY - padding;
+    // land where centered where the pinned scroll effect is active.
+    const pause = target.querySelector(".scroll-pause.is-pinned");
+    const frame = pause && Site.pauseFrames[pause.getAttribute("data-pause")];
+    if (frame && frame.active) {
+      const pinStart = pause.getBoundingClientRect().top + window.scrollY - frame.stickTop;
+      const room = parseFloat(getComputedStyle(target).paddingTop) - (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0);
+      if (pinStart > goal && pinStart - goal <= room) {
+        goal = pinStart;
+      }
+    }
+    return Site.clamp(Math.round(goal), 0, Math.max(0, largest));
   }
 
   // The target becomes the starting point for the keyboard, as it would after the browser followed the link.
@@ -379,7 +390,7 @@ window.Site = (function () {
     }
     const resolved = resolveHash(location.hash);
     if (resolved) {
-      resolved.target.scrollIntoView({ behavior: "instant", block: "start" });
+      window.scrollTo({ top: scrollGoalFor(resolved.target), behavior: "instant" });
       Site.scrollY = window.scrollY;
     }
   }
