@@ -11,14 +11,21 @@
 
   const STORAGE_KEY = "theme";   // "light", "dark", or absent to follow the device
 
+  // SCRIPT:
+  //  - With accessibility reduced motion and or animations paused: the colors swap via a slow cross fade.
+  //  - Otherwise: the radar beam sweeps the new theme in.
+  const REVEAL_MIN_SHARE = 1 / 3;   // share of the screen that must follow the theme for the beam or fade to play
+  //  - the idea here being that that off-clock-build photo won't sweep because it looks odd.
+
   const root = document.documentElement;
   const toggle = document.querySelector(".theme-toggle");
+  const fixedParts = Array.from(document.querySelectorAll("[data-theme-fixed]"));
   const systemLight = window.matchMedia("(prefers-color-scheme: light)");
   const toolbarColors = Array.from(document.querySelectorAll('meta[name="theme-color"]'))
     .map((meta) => ({ meta, deviceColor: meta.getAttribute("content") }));
   let picked = readPick();   // the visitor's choice, or null while following the device
-  let askedFor = null;       // the theme the latest press asked for, until it shows (a reveal applies it a frame later)
-  let revealCount = 0;
+  let askedFor = null;       // the theme the latest press asked for
+  let transitionCount = 0;
   let turns = 0;
 
   function readPick() {
@@ -76,17 +83,49 @@
     showTheme();
   }
 
-  // The new theme sweeps in behind a line from the centroid (css/base.css) while the old one holds still.
-  function revealTheme(theme) {
-    root.classList.add("is-theme-reveal");
-    const reveal = ++revealCount;
+  // How much of the screen follows the theme, parts marked data-theme-fixed on screen.
+  // Measured boxes include transforms, so the build photo counts at whatever size its zoom has reached.
+  function themedShare() {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    let fixedArea = 0;
+    fixedParts.forEach((part) => {
+      const box = part.getBoundingClientRect();
+      const across = Math.min(box.right, width) - Math.max(box.left, 0);
+      const down = Math.min(box.bottom, height) - Math.max(box.top, 0);
+      if (across > 0 && down > 0) {
+        fixedArea += across * down;
+      }
+    });
+    return Math.max(0, 1 - fixedArea / (width * height));
+  }
+
+  // Plays the switch as a view transition (css/base.css): "reveal" sweeps the new theme in behind a line from the
+  // centroid, "fade" crossfades the two.
+  function transitionTheme(theme, style) {
+    const count = ++transitionCount;
+    root.classList.remove("is-theme-reveal", "is-theme-fade");
+    if (style === "reveal") {
+      root.style.setProperty("--reveal-from", getComputedStyle(root).getPropertyValue("--paper").trim());
+      // Nothing is named while the old screen is captured, and the switch sits out that frame; it's named in the
+      // update, after the capture (css/base.css says why).
+      root.classList.add("is-theme-capturing");
+    }
+    const transition = document.startViewTransition(() => {
+      root.classList.remove("is-theme-capturing");
+      root.classList.add(style === "reveal" ? "is-theme-reveal" : "is-theme-fade");
+      useTheme(theme);
+    });
+    const stopOnScroll = () => transition.skipTransition();
+    window.addEventListener("scroll", stopOnScroll, { passive: true, once: true });
     const finish = () => {
-      if (reveal === revealCount) {   // a second press mid-reveal keeps its own sweep
-        root.classList.remove("is-theme-reveal");
+      window.removeEventListener("scroll", stopOnScroll);
+      if (count === transitionCount) {   // a second press mid-transition keeps its own
+        root.classList.remove("is-theme-reveal", "is-theme-fade", "is-theme-capturing");
+        root.style.removeProperty("--reveal-from");
       }
     };
-    const transition = document.startViewTransition(() => useTheme(theme));
-    transition.ready.catch(() => {});   // a reveal cut short by the next press
+    transition.ready.catch(() => {});   // cut short by the next press or a scroll
     transition.finished.then(finish, finish);
   }
 
@@ -94,10 +133,12 @@
     toggle.addEventListener("click", () => {
       const theme = (askedFor || picked || deviceTheme()) === "dark" ? "light" : "dark";
       askedFor = theme;
-      if (Site && Site.motionEnabled && typeof document.startViewTransition === "function") {
-        revealTheme(theme);
-      } else {
+      if (typeof document.startViewTransition !== "function" || themedShare() < REVEAL_MIN_SHARE) {
         useTheme(theme);
+      } else if (Site && Site.motionEnabled && !Site.animationsPaused) {
+        transitionTheme(theme, "reveal");
+      } else {
+        transitionTheme(theme, "fade");
       }
     });
   }

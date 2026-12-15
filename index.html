@@ -442,7 +442,8 @@
       <span class="panel-photo"><span class="panel-frame"><img class="panel-image" src="images/payload-exploded.webp" width="2400" height="1200" alt="" loading="lazy"></span></span>
       <span class="panel-description">Radars, Test Sites, and Late Nights.<span class="panel-action">See my experience</span></span>
     </a>
-    <a class="panel panel-off-the-clock" href="#off-the-clock">
+    <!-- data-theme-fixed: lavender in both themes, so it doesn't count toward the theme switch's beam -->
+    <a class="panel panel-off-the-clock" href="#off-the-clock" data-theme-fixed>
       <span class="panel-title display-type">Off the <br>clock</span>
       <span class="panel-photo"><span class="panel-frame"><img class="panel-image" src="images/keyboard-front.webp" width="2400" height="1200" alt="" loading="lazy"></span></span>
       <span class="panel-description">Coolant, Code, and CAD.<span class="panel-action">See my builds</span></span>
@@ -636,7 +637,8 @@
   <!-- ========== My current build: zooming photo with part points (.hotspot) ========== -->
   <section class="build-photo" id="off-the-clock" data-scroll-scene data-offscreen-pause aria-labelledby="off-the-clock-heading">
     <div class="stage">
-      <div class="frame">
+      <!-- data-theme-fixed: the photo looks the same in both themes -->
+      <div class="frame" data-theme-fixed>
         <!-- The chapter heading sits inside the frame at its top left, under the top bar, like the other section
              headings; the "My current build" caption mirrors it at the bottom. Both appear once the photo has zoomed
              in, and on the way back up both ride the shrinking frame as they fade. -->
@@ -937,8 +939,9 @@
   </section>
 </main>
 
-<!-- ========== Contact ========== -->
-<footer class="contact" id="contact" aria-labelledby="contact-heading">
+<!-- ========== Contact ==========
+     data-theme-fixed: lavender in both themes -->
+<footer class="contact" id="contact" data-theme-fixed aria-labelledby="contact-heading">
   <div class="wrap">
     <!-- The card is as wide as the heading, js/contact.js sizes the email -->
     <div class="contact-card">

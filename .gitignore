@@ -1,0 +1,35 @@
+# Allowlist: ignore everything, re-include what ships.
+*
+
+# Root
+!.gitignore
+!.gitattributes
+!CNAME
+!LICENSE
+!README.md
+!robots.txt
+!index.html
+!favicon.ico
+!favicon.svg
+!apple-touch-icon.png
+!layout-sequence-diagram.png
+
+# Dirs must be re-included before their contents
+!css/
+!css/*.css
+
+!js/
+!js/*.js
+
+!fonts/
+!fonts/*.woff2
+!fonts/*.txt
+
+!images/
+!images/*.webp
+!images/*.mp4
+
+!wasm/
+!wasm/build.sh
+!wasm/*.c
+!wasm/*.wasm

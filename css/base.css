@@ -66,6 +66,7 @@
   /* Above and below a section heading: clears the top bar when a link lands the section flush. */
   --heading-space: calc(var(--nav-height) + var(--section-gap) * 0.5);
   --theme-sweep: 0.95s cubic-bezier(0.45, 0.05, 0.25, 1);   /* the theme switch's beam and icon turn together */
+  --theme-fade: 0.3s ease-in-out;   /* the theme switch's crossfade, with animations paused or reduced motion */
   color-scheme: dark;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
@@ -385,6 +386,14 @@ html:not(.has-javascript) .theme-toggle,
   transition: transform var(--theme-sweep);
 }
 
+/* Animations paused or reduced motion: the hand holds still (a full turn ends where it began). */
+html:not(.motion-enabled) .theme-toggle-icon::before,
+html:not(.motion-enabled) .theme-toggle-icon::after,
+html.is-animation-paused .theme-toggle-icon::before,
+html.is-animation-paused .theme-toggle-icon::after {
+  transition: none;
+}
+
 .theme-toggle-icon::before {
   inset: 0;
   border-radius: 50%;
@@ -516,8 +525,10 @@ html.is-animation-paused .motion-toggle-icon {
   color: var(--accent-text);
 }
 
-/* Switching themes via theme.js. Color transitions with motion on, 
-sweeps the new theme in behind a lavender radar beam */
+/* Switching themes via theme.js. Color transitions sit out the swap. With motion on, the new theme sweeps in behind
+   a lavender radar beam; with animations paused or reduced motion, the two crossfade. Where most of the screen looks
+   the same in both themes (data-theme-fixed in index.html), or once the page scrolls mid-transition, the colors
+   simply swap. */
 html.is-theme-switching *:not(.theme-toggle-icon),
 html.is-theme-switching *:not(.theme-toggle-icon)::before,
 html.is-theme-switching *:not(.theme-toggle-icon)::after {
@@ -536,8 +547,16 @@ html.is-theme-switching *:not(.theme-toggle-icon)::after {
   initial-value: 28deg;
 }
 
+/* The beam is lavender only in its own wedge. Everywhere else behind the two snapshots sits the old theme's paper
+   (--reveal-from, set by js/theme.js), so if a browser ever fails to show the old snapshot, the screen holds the old
+   background rather than turning lavender. The group runs the sweep too, which also replaces the browser's own
+   size-and-position animation for the root (nothing moves here, and Safari has misplaced it). */
 :root.is-theme-reveal::view-transition-group(root) {
-  background: var(--lavender);
+  animation: theme-sweep var(--theme-sweep) both;
+  background:
+    conic-gradient(transparent calc(var(--sweep) - var(--beam)),
+      var(--lavender) calc(var(--sweep) - var(--beam)) var(--sweep), transparent var(--sweep)),
+    var(--reveal-from, var(--paper));
 }
 
 :root.is-theme-reveal::view-transition-old(root),
@@ -555,6 +574,10 @@ html.is-theme-switching *:not(.theme-toggle-icon)::after {
 }
 
 /* The switch leaves the snapshot so its icon stays live and turns with the beam. */
+:root.is-theme-capturing .nav:not(.is-solid) .theme-toggle {
+  opacity: 0;
+}
+
 :root.is-theme-reveal .nav:not(.is-solid) .theme-toggle {
   view-transition-name: theme-toggle;
 }
@@ -568,9 +591,25 @@ html.is-theme-switching *:not(.theme-toggle-icon)::after {
   mix-blend-mode: difference;
 }
 
-::view-transition-old(theme-toggle) {
+/* Animations paused or reduced motion, the themes crossfade instead of sweeping*/
+:root.is-theme-fade::view-transition-group(root) {
   animation: none;
-  opacity: 0;
+}
+
+:root.is-theme-fade::view-transition-old(root) {
+  animation: theme-fade-out var(--theme-fade) both;
+}
+
+:root.is-theme-fade::view-transition-new(root) {
+  animation: theme-fade-in var(--theme-fade) both;
+}
+
+@keyframes theme-fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes theme-fade-in {
+  from { opacity: 0; }
 }
 
 /* The beam's glow narrows to nothing as it comes round, so the turn ends on the hand's 360 degrees */
