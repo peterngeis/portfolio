@@ -55,3 +55,9 @@ apple-touch-icon.png
 robots.txt            avoiding scraping, google page rank. 
 .gitattributes        keeps line endings consistent between Windows and the repository
 ```
+
+## Acknowledgments
+
+* **AI Assistance:** Code generation and refactoring assisted by [Claude](https://claude.ai).
+* **Coursework:** Based on coursework maintained by Vidoje Mihajlovikj.
+
