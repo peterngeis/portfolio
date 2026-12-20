@@ -2,7 +2,6 @@
  * drawer.js
  * The slide-in side pane. Anything with data-drawer="template-id" opens it, filled from that <template> at the end of
  * index.html: "Build details", the ski winch card, and the keyboard and band phrases in the tinker time line.
- *
  */
 (function (Site) {
   "use strict";

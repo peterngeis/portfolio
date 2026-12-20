@@ -12,7 +12,7 @@
   const STATEMENT = {
     dimOpacity: 0.16,    // opacity of words that haven't filled in yet
     startAt: 0.5,        // words start turning white when the statement's top reaches this fraction of the screen height
-    finishAt: 0.12       // with no pause, every word is white by the time its top reaches this fraction;
+    finishAt: 0.12       // with no pause, every word is white by the time its top reaches this fraction
   };
 
   const MINIMUM_PHOTO_HEIGHT = 220;     // smallest the photo may shrink to, in pixels tall

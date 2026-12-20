@@ -8,8 +8,9 @@ rescored points apply the 25-18-15-12-10-8-6-4-2-1 scale to classified cars.
 
 from collections import defaultdict
 
+from .jsout import number, race_list, titles_payload
 from .model import INDIANAPOLIS_CIRCUIT_ID, INDIANAPOLIS_LAST_YEAR
-from .jsout import race_list, titles_payload
+from .q9 import final_gps
 
 MIN_YEAR = 1950
 KEPT_HYPHEN_NAMES = {"Talbot-Lago", "Tec-Mec", "Arzani-Volpini", "Behra-Porsche"}
@@ -34,12 +35,12 @@ def constructor_names(model):
         for team_id in team_ids:
             team_to_constructor[team_id] = (constructor_id, name)
     nationalities = defaultdict(list)
-    for team_id, (constructor_id, name) in team_to_constructor.items():
+    for team_id, (constructor_id, _) in team_to_constructor.items():
         nationality = model.teams[team_id]["nationality"]
         if nationality:
             nationalities[constructor_id].append(nationality)
     info = {}
-    for team_id, (constructor_id, name) in team_to_constructor.items():
+    for constructor_id, name in team_to_constructor.values():
         if constructor_id not in info:
             info[constructor_id] = name
     info = {cid: (name, min(nationalities[cid]) if nationalities[cid] else None)
@@ -74,7 +75,7 @@ def awarded_points(model, team_to_constructor):
     """{(constructor id, round id): points awarded that weekend}."""
     # Last snapshot per (team, weekend), by (timestamp, session id).
     best = {}
-    for team_id, points, position, session_id, round_id in model.team_standings:
+    for team_id, points, _, session_id, round_id in model.team_standings:
         session = model.sessions.get(session_id)
         if not session:
             continue
@@ -98,7 +99,7 @@ def awarded_points(model, team_to_constructor):
         by_constructor[(constructor_id, year)].append((race["date"] or "", round_id, points))
     for key, items in by_constructor.items():
         previous = 0
-        for date, round_id, points in sorted(items):
+        for _, round_id, points in sorted(items):
             out[(key[0], round_id)] = points - previous
             previous = points
     return out
@@ -111,7 +112,7 @@ def constructor_rows(model):
     awarded = awarded_points(model, team_to_constructor)
     entered = defaultdict(int)
     finishes = {}          # (session, constructor) -> {position: classified}
-    for session_id, round_id, year, constructor_id, entry_id in starts:
+    for session_id, _, _, constructor_id, entry_id in starts:
         entered[(session_id, constructor_id)] += 1
         position = model.entries[entry_id]["position"]
         if position is not None:
@@ -141,7 +142,6 @@ def constructor_rows(model):
 
 def constructor_titles(model, team_to_constructor):
     """[(constructor id, final-GP session id)] for every complete season."""
-    from .q9 import final_gps
     status = model.season_status()
     # Reuse the Q9 final-GP map from constructor starts.
     rows = [{"year": model.seasons[model.rounds[rid]["season_id"]],
@@ -149,7 +149,7 @@ def constructor_titles(model, team_to_constructor):
             for sid, rid, _, _, _ in gp_start_rows(model)]
     gps = final_gps(rows)
     best = {}
-    for team_id, points, position, session_id, round_id in model.team_standings:
+    for _, _, _, session_id, round_id in model.team_standings:
         session = model.sessions.get(session_id)
         if not session:
             continue
@@ -164,7 +164,7 @@ def constructor_titles(model, team_to_constructor):
     for year, key in best.items():
         if not status.get(year, {}).get("isComplete"):
             continue
-        for team_id, points, position, session_id, round_id in model.team_standings:
+        for team_id, _, position, session_id, _ in model.team_standings:
             session = model.sessions.get(session_id)
             if not session or (session["timestamp"], int(session_id)) != key:
                 continue
@@ -186,15 +186,12 @@ def constructors_payload(rows, titles, latest):
         team["races"].append((race_index[row["sessionID"]], row["cars"], row["wins"], row["podiums"],
                               row["awardedPoints"] or 0, row["rescoredPoints"] or 0))
 
-    def number(value):
-        value = float(value)
-        return int(value) if value == int(value) else round(value, 2)
-
     payload = {"races": races, "constructors": [],
                "titles": titles_payload(titles, race_index), "latest": latest}
     for team_id in sorted(teams):
         team = teams[team_id]
         entries = sorted(team["races"])
+        # Six per-race columns: race indexes, cars, wins, podiums, awarded points, rescored points.
         payload["constructors"].append(
             [team_id, team["name"], team["nationality"]]
             + [[number(entry[k]) for entry in entries] for k in range(6)])

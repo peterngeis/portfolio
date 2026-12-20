@@ -1,5 +1,5 @@
 /*
- * tinker-tray.js
+ * tinker-trays.js
  * Hover previews for the phrases in the Tinker time line (screens with a mouse only). Each phrase's data-peek names
  * its preview; hovering floats it beside the cursor, several images crossfade, and the preview takes each image's
  * shape so nothing is cropped. Clicking a phrase opens its side pane (js/drawer.js), which hides the preview.
@@ -28,26 +28,26 @@
     const height = peek.offsetHeight;
     const x = Math.min(window.innerWidth - width - 12, event.clientX + 18);
     const y = event.clientY - height - 18 > 12 ? event.clientY - height - 18 : event.clientY + 24;
-    peek.style.transform = "translate(" + Math.round(x) + "px, " + Math.round(y) + "px)";
+    peek.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   }
 
   // Shows one image of a preview, and sizes the preview to that image's shape.
   function showPeekImage(peek, images, index) {
     const image = images[index];
     const ratio = (parseFloat(image.getAttribute("width")) || 16) / (parseFloat(image.getAttribute("height")) || 9);
-    peek.style.height = Math.round(peek.offsetWidth / ratio) + "px";
-    images.forEach((other, i) => other.classList.toggle("is-shown", i === index));
+    peek.style.height = `${Math.round(peek.offsetWidth / ratio)}px`;
+    images.forEach((other, i) => { other.classList.toggle("is-shown", i === index); });
   }
 
   if (!canHover) {
     return;
   }
 
-  triggers.forEach((trigger) => {
+  for (const trigger of triggers) {
     const peek = document.getElementById(trigger.getAttribute("data-peek"));
     const images = peek ? Array.from(peek.querySelectorAll("img")) : [];
     if (images.length === 0) {
-      return;
+      continue;
     }
 
     trigger.addEventListener("pointerenter", (event) => {
@@ -66,6 +66,6 @@
     });
     trigger.addEventListener("pointermove", (event) => movePeek(peek, event));
     trigger.addEventListener("pointerleave", hidePeek);
-    trigger.addEventListener("click", hidePeek);   // close when opening the side pain
-  });
+    trigger.addEventListener("click", hidePeek);   // close when opening the side pane
+  }
 })(window.Site);

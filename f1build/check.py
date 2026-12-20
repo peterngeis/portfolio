@@ -1,9 +1,9 @@
 """Compare a fresh build against the committed demo data in f1-viz-demo/data.
 
 Q9 and Q10 must match exactly over the shared season range; any diff there is
-a porting bug. Q7 may differ where the design says so (no neutral or tyre
-bits). The new dump may hold a season the baseline lacks; report it, do not
-fail on it.
+a porting bug. Q7 may differ where the design says so, because the new build
+omits some has-bits. The new dump may hold a season the baseline lacks;
+report it, do not fail on it.
 """
 
 import json
@@ -26,7 +26,7 @@ def load_payload(path):
 
 
 def _mask_has(value):
-    # Bits 2 (neutral) and 4 (tyres) are off by design in the new build.
+    # Bits 2 (neutral) and 4 are off by design in the new build.
     return value & ~6
 
 
@@ -64,7 +64,6 @@ def check_races(baseline_dir, new_by_season, failures):
         baseline = load_payload(os.path.join(baseline_dir, name))
         new = new_by_season.get(season, {})
         missing = [sid for sid in baseline if sid not in new]
-        extra = sorted(sid for sid in new if sid not in baseline)
         diffs, neutral = [], 0
         for sid, race in baseline.items():
             fresh = new.get(sid)
@@ -98,7 +97,7 @@ def check_counter(name, baseline_dir, rows, titles, payload_builder, failures):
         diffs.append(f"titles differ ({len(baseline['titles'])} baseline vs {len(new_payload['titles'])} new)")
     key = "drivers" if "drivers" in baseline else "constructors"
     if new_payload[key] != baseline[key]:
-        first = next((i for i, (a, b) in enumerate(zip(baseline[key], new_payload[key])) if a != b),
+        first = next((i for i, (a, b) in enumerate(zip(baseline[key], new_payload[key], strict=False)) if a != b),
                      min(len(baseline[key]), len(new_payload[key])))
         diffs.append(f"{key} list differs (first difference at index {first}; "
                      f"{len(baseline[key])} baseline vs {len(new_payload[key])} new)")

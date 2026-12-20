@@ -6,7 +6,6 @@
 (function (Site) {
   "use strict";
 
-  const PHONE_MAXIMUM_WIDTH = 760;   // matches the phone breakpoint in css/responsive.css
   const MAXIMUM_YEAR_FONT_SIZE = 200;
 
   const timelineEntries = Array.from(document.querySelectorAll(".timeline-entry"));
@@ -29,7 +28,7 @@
   // position = which spot in the column is showing, % 10 yields the digit on display.
   const reels = digitReels.map((element) => ({ element, position: HOME_COPY_START }));
 
-  reels.forEach((reel) => {
+  for (const reel of reels) {
     for (let spot = 0; spot < STRIP_LENGTH; spot++) {
       const digitElement = document.createElement("span");
       digitElement.textContent = String(spot % DIGITS_PER_COPY);
@@ -42,16 +41,16 @@
         returnReelToMiddle(reel);
       }
     });
-  });
+  }
 
   function setReelPosition(reel, position, isAnimated) {
     reel.position = position;
     if (!isAnimated) {
       reel.element.style.transition = "none";
     }
-    reel.element.style.transform = "translateY(-" + position + "em)";
+    reel.element.style.transform = `translateY(-${position}em)`;
     if (!isAnimated) {
-      reel.element.getBoundingClientRect();  
+      reel.element.getBoundingClientRect();   // flush the transform before restoring the transition, so it snaps
       reel.element.style.transition = "";
     }
   }
@@ -116,13 +115,13 @@
   // Sizes the big year to fit its column on desktop.
   function fitOdometer() {
     odometer.style.fontSize = "";
-    if (Site.viewportWidth <= PHONE_MAXIMUM_WIDTH) {
+    if (Site.viewportWidth <= Site.phoneMaximumWidth) {
       return;
     }
     odometer.style.fontSize = "100px";
     const widthAt100px = odometer.scrollWidth;
     const availableWidth = dial.clientWidth;
-    odometer.style.fontSize = Math.min(MAXIMUM_YEAR_FONT_SIZE, 100 * availableWidth / widthAt100px * 0.97) + "px";
+    odometer.style.fontSize = `${Math.min(MAXIMUM_YEAR_FONT_SIZE, 100 * availableWidth / widthAt100px * 0.97)}px`;
   }
 
   Site.onMeasure(fitOdometer);

@@ -31,7 +31,7 @@
         }
       }, 150);
     });
-    document.querySelectorAll('.scroll-pause[data-pause^="f1"] > :first-child').forEach((frame) => ro.observe(frame));
+    document.querySelectorAll(".scroll-pause[data-pause^='f1'] > :first-child").forEach((frame) => ro.observe(frame));
   }
 
   function loadAll() {

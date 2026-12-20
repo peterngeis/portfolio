@@ -11,11 +11,9 @@
 
   const STORAGE_KEY = "theme";   // "light", "dark", or absent to follow the device
 
-  // SCRIPT:
-  //  - With accessibility reduced motion and or animations paused: the colors swap via a slow cross fade.
-  //  - Otherwise: the radar beam sweeps the new theme in.
+  // Cross-fade the colors when motion is reduced or animations are paused; otherwise the radar
+  // beam sweeps the new theme in.
   const REVEAL_MIN_SHARE = 1 / 3;   // share of the screen that must follow the theme for the beam or fade to play
-  //  - the idea here being that that off-clock-build photo won't sweep because it looks odd.
 
   const root = document.documentElement;
   const toggle = document.querySelector(".theme-toggle");

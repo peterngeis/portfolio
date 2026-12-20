@@ -77,6 +77,9 @@ window.Site = (function () {
     viewportHeight: readViewportHeight(),
     viewportWidth: window.innerWidth,
 
+    // Phone breakpoint, matching css/responsive.css. Modules use this instead of repeating the number.
+    phoneMaximumWidth: 760,
+
     // Smoothed scroll position, and how far it moved since the last frame.
     scrollY: window.scrollY,
     velocity: 0,

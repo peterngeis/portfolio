@@ -1,10 +1,9 @@
 /*
  * f1-viz.css
- * Styles for js/race-chart.js and js/tyre-wear.js. Colours are custom properties, so they can
+ * Styles for js/race-chart.js. Colours are custom properties, so they can
  * be pointed at the site's own tokens: set the --f1-* variables on :root or on the panels.
  */
 .f1-race,
-.f1-tyres,
 .f1-career {
   --f1-ink: #1d1d1f;
   --f1-muted: #6b6b70;
@@ -19,26 +18,12 @@
   --f1-sc: rgba(232, 163, 61, 0.22);
   --f1-vsc: rgba(232, 163, 61, 0.11);
   --f1-red: rgba(209, 73, 91, 0.2);
-  /* Pirelli markings */
-  --f1-soft: #e10600;
-  --f1-medium: #f2c200;
-  --f1-hard: #f4f4f4;
-  --f1-hard-edge: #4a4a50;
-  --f1-hypersoft: #ff7eb6;
-  --f1-ultrasoft: #8e44ad;
-  --f1-supersoft: #e10600;
-  --f1-hard-2018: #7fc8f0;
-  --f1-superhard: #f08a24;
-  --f1-intermediate: #2fa84f;
-  --f1-wet: #1e6fd9;
-  --f1-unknown: #9a9aa0;
   color: var(--f1-ink);
   font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .f1-race,
-  :root:not([data-theme="light"]) .f1-tyres,
   :root:not([data-theme="light"]) .f1-career {
     --f1-ink: #ececf0;
     --f1-muted: #a3a3ab;
@@ -50,11 +35,9 @@
     --f1-pick-2: #5bb6e0;
     --f1-pick-3: #ffc163;
     --f1-pick-4: #b394e0;
-    --f1-hard-edge: #9a9aa0;
   }
 }
 :root[data-theme="dark"] .f1-race,
-:root[data-theme="dark"] .f1-tyres,
 :root[data-theme="dark"] .f1-career {
   --f1-ink: #ececf0;
   --f1-muted: #a3a3ab;
@@ -66,7 +49,6 @@
   --f1-pick-2: #5bb6e0;
   --f1-pick-3: #ffc163;
   --f1-pick-4: #b394e0;
-  --f1-hard-edge: #9a9aa0;
 }
 
 /* ---------- Shared controls ---------- */
@@ -86,8 +68,7 @@
   font-size: 0.9rem;
 }
 .f1-controls select,
-.f1-race-driver,
-.f1-tyre-chip {
+.f1-race-driver {
   font: inherit;
   color: var(--f1-ink);
   background: var(--f1-raised);
@@ -137,7 +118,6 @@
   margin-top: 0.5rem;
 }
 .f1-race svg text,
-.f1-tyres svg text,
 .f1-career svg text {
   fill: var(--f1-muted);
   font-size: 11px;
@@ -268,148 +248,6 @@
 .f1-key-swatch.is-red { background: var(--f1-red); outline: 1px solid var(--f1-faint); }
 .f1-key-swatch.is-pit { border-radius: 50%; border: 1.5px solid var(--f1-muted); }
 
-/* ---------- Tyre chart ---------- */
-
-.f1-tyre-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-[aria-busy="true"] > .f1-tyre-svg { opacity: 0.5; }
-.f1-tyre-gridline { stroke: var(--f1-faint); }
-.f1-tyre-zero { stroke: var(--f1-muted); stroke-width: 1.2; }
-.f1-tyre-tick.is-x { text-anchor: middle; }
-.f1-tyre-tick.is-y { text-anchor: end; dominant-baseline: central; }
-.f1-tyre-axis-label { text-anchor: middle; font-size: 12px; }
-
-.f1-tyre-stint { --c: var(--f1-unknown); }
-.f1-tyre-fit { stroke: var(--c); stroke-width: 1.2; opacity: 0.3; }
-.f1-tyre-dot { fill: var(--c); opacity: 0.35; stroke: none; }
-.f1-tyre-stint:hover .f1-tyre-fit { opacity: 1; stroke-width: 2.4; }
-.f1-tyre-stint:hover .f1-tyre-dot { opacity: 1; }
-.f1-tyre-mean-casing { stroke: var(--f1-surface); stroke-width: 7; stroke-linecap: round; }
-.f1-tyre-mean-line { stroke: var(--c); stroke-width: 4; stroke-linecap: round; }
-
-/* White (hard) dots and lines get a dark edge so they show on a light page. */
-.c-hard .f1-tyre-dot, .c-medium-2018 .f1-tyre-dot, .f1-tyre-row-dot.c-hard, .f1-tyre-row-dot.c-medium-2018 {
-  stroke: var(--f1-hard-edge);
-  stroke-width: 0.8;
-}
-.c-hard .f1-tyre-fit, .c-medium-2018 .f1-tyre-fit { stroke: var(--f1-hard-edge); }
-.c-hard .f1-tyre-mean-casing, .c-medium-2018 .f1-tyre-mean-casing { stroke: var(--f1-hard-edge); }
-
-.c-hypersoft { --c: var(--f1-hypersoft); }
-.c-ultrasoft { --c: var(--f1-ultrasoft); }
-.c-supersoft { --c: var(--f1-supersoft); }
-.c-soft { --c: var(--f1-soft); }
-.c-medium { --c: var(--f1-medium); }
-.c-hard { --c: var(--f1-hard); }
-.c-soft-2018 { --c: var(--f1-medium); }        /* 2018: soft was yellow */
-.c-medium-2018 { --c: var(--f1-hard); }        /* 2018: medium was white */
-.c-hard-2018 { --c: var(--f1-hard-2018); }     /* 2018: hard was ice blue */
-.c-superhard { --c: var(--f1-superhard); }
-.c-intermediate { --c: var(--f1-intermediate); }
-.c-wet { --c: var(--f1-wet); }
-.c-unknown { --c: var(--f1-unknown); }
-
-.f1-tyre-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-.f1-tyre-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.8rem;
-  padding: 0.2rem 0.55rem;
-  cursor: pointer;
-}
-.f1-tyre-chip[aria-pressed="false"] { opacity: 0.45; text-decoration: line-through; }
-.f1-tyre-swatch {
-  width: 0.8em;
-  height: 0.8em;
-  border-radius: 50%;
-  background: var(--c);
-  border: 1px solid var(--f1-hard-edge);
-}
-.f1-tyre-fuel input[type="range"] { width: 9rem; }
-
-.f1-tyre-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem 1.5rem;
-}
-@media (min-width: 900px) {
-  .f1-tyre-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-}
-.f1-tyre-summary {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.85rem;
-  margin-top: 0.5rem;
-}
-.f1-tyre-summary th,
-.f1-tyre-summary td {
-  text-align: right;
-  padding: 0.25rem 0.5rem;
-  border-bottom: 1px solid var(--f1-faint);
-}
-.f1-tyre-summary th:first-child,
-.f1-tyre-summary td:first-child { text-align: left; }
-.f1-tyre-summary th { color: var(--f1-muted); font-weight: 500; }
-.f1-tyre-name::before {
-  content: "";
-  display: inline-block;
-  width: 0.7em;
-  height: 0.7em;
-  margin-right: 0.4em;
-  border-radius: 50%;
-  background: var(--c);
-  border: 1px solid var(--f1-hard-edge);
-}
-
-.f1-tyre-season h3 {
-  font-size: 0.95rem;
-  margin: 0 0 0.25rem;
-}
-.f1-tyre-season-axis svg,
-.f1-tyre-row-dots {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.f1-tyre-season-axis { padding-left: 9.5rem; }
-.f1-tyre-season-rows {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  max-height: 34rem;
-  overflow-y: auto;
-}
-.f1-tyre-row {
-  display: grid;
-  grid-template-columns: 9rem minmax(0, 1fr);
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  font: inherit;
-  font-size: 0.8rem;
-  color: var(--f1-ink);
-  background: none;
-  border: 0;
-  border-radius: 4px;
-  padding: 0.15rem 0.25rem;
-  text-align: left;
-  cursor: pointer;
-}
-.f1-tyre-row:hover { background: var(--f1-raised); }
-.f1-tyre-row[aria-current="true"] { background: var(--f1-raised); font-weight: 600; }
-.f1-tyre-row-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.f1-tyre-row-dot { fill: var(--c); opacity: 0.9; }
-.f1-tyre-row-dot.is-outside { fill: var(--f1-surface); stroke: var(--c); stroke-width: 2; }   /* beyond the axis */
-.f1-tyre-row-dot.is-outside.c-hard { stroke: var(--f1-hard-edge); }
-
 /* ---------- Career counter ---------- */
 
 .f1-career {
@@ -524,7 +362,7 @@
 /* ---------- Portfolio mapping (petergeis.com only; the demo copy does not have this block) ----------
    Points the structural colours at the site's tokens in css/base.css, so the panels follow the
    site's theme. The doubled classes tie the theme blocks above; this block comes last, so it wins.
-   The data palettes (pick, series, tyre markings) keep the demo's colours. */
+   The data palettes (pick, series) keep the demo's colours. */
 .class-demo .f1-career.f1-counter,
 .class-demo .f1-race.f1-panel {
   --f1-ink: var(--text);
@@ -562,5 +400,4 @@
   --f1-pick-2: #b2accb;
   --f1-pick-3: #8d84b1;
   --f1-pick-4: #6b5d97;
-  --f1-hard-edge: #9a9aa0;
 }

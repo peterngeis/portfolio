@@ -9,7 +9,6 @@
 (function (Site) {
   "use strict";
 
-  const PHONE_MAXIMUM_WIDTH = 760;   // matches the phone breakpoint in css/responsive.css
   const SMALLEST_FIT = 0.8;          // the bar's text never shrinks below this share of its size in css/base.css
   const CROWDED_FIT = 0.85;          // below this, the theme switch leaves the bar so the links stay readable
 
@@ -71,7 +70,7 @@
 
   function updateNav() {
     let isSolid = false;
-    if (Site.viewportWidth <= PHONE_MAXIMUM_WIDTH) {
+    if (Site.viewportWidth <= Site.phoneMaximumWidth) {
       for (const zone of solidZones) {
         const zoneBox = zone.getBoundingClientRect();
         if (zoneBox.top <= navHeight && zoneBox.bottom > navHeight) {
