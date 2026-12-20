@@ -86,7 +86,6 @@
   font-size: 0.9rem;
 }
 .f1-controls select,
-.f1-controls button,
 .f1-race-driver,
 .f1-tyre-chip {
   font: inherit;
@@ -96,8 +95,37 @@
   border-radius: 6px;
   padding: 0.3rem 0.6rem;
 }
+/* Buttons match the site's .pill: transparent fill, an outline in the text colour, pill shape,
+   and an accent hover. currentColor keeps the outline readable on the black band in either theme. */
+.f1-controls button {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  background: transparent;
+  color: var(--f1-ink);
+  cursor: pointer;
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+.f1-controls button:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+.f1-controls button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .f1-controls button:disabled {
   opacity: 0.45;
+  cursor: default;
 }
 .f1-readout {
   color: var(--f1-muted);
@@ -402,52 +430,32 @@
   --f1-series-5: #d3a2c6; --f1-series-6: #9fdcd6; --f1-series-7: #f5dc78; --f1-series-8: #ffbfc6;
   --f1-series-9: #c79f88; --f1-series-10: #a9b6c3;
 }
-.f1-career [data-slot="0"] { --s: var(--f1-series-1); }
-.f1-career [data-slot="1"] { --s: var(--f1-series-2); }
-.f1-career [data-slot="2"] { --s: var(--f1-series-3); }
-.f1-career [data-slot="3"] { --s: var(--f1-series-4); }
-.f1-career [data-slot="4"] { --s: var(--f1-series-5); }
-.f1-career [data-slot="5"] { --s: var(--f1-series-6); }
-.f1-career [data-slot="6"] { --s: var(--f1-series-7); }
-.f1-career [data-slot="7"] { --s: var(--f1-series-8); }
-.f1-career [data-slot="8"] { --s: var(--f1-series-9); }
-.f1-career [data-slot="9"] { --s: var(--f1-series-10); }
+/* One colour family for both kinds. The ten leader slots run a gradient from white to a dark
+   lavender, so every driver and constructor line reads as a shade of the same colour. */
+.f1-career [data-slot="0"] { --s: #ffffff; }
+.f1-career [data-slot="1"] { --s: #ebeaf2; }
+.f1-career [data-slot="2"] { --s: #d8d5e5; }
+.f1-career [data-slot="3"] { --s: #c4c0d8; }
+.f1-career [data-slot="4"] { --s: #b2accb; }
+.f1-career [data-slot="5"] { --s: #9f97be; }
+.f1-career [data-slot="6"] { --s: #8d84b1; }
+.f1-career [data-slot="7"] { --s: #7c70a4; }
+.f1-career [data-slot="8"] { --s: #6b5d97; }
+.f1-career [data-slot="9"] { --s: #5b4a8a; }
 
-.f1-segmented {
-  display: inline-flex;
-  border: 1px solid var(--f1-faint);
-  border-radius: 6px;
-  overflow: hidden;
-  margin: 0;
-  padding: 0;
+/* The kind toggle is a pill (see .segmented-control in css/class-demo.css). It sits between the
+   heading and the control bars, so it carries the same bottom margin as .f1-controls. */
+.f1-kind-toggle {
+  margin-bottom: 0.75rem;
 }
-.f1-segmented legend {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
+
+/* On the black band, the checked pill fills with light ink and its label with the panel surface,
+   so the selection reads. The doubled-class selector (0,3,2) ties and then wins against the base
+   .segmented-control rule in css/class-demo.css. */
+.class-demo-f1 .segmented-control input:checked + label {
+  background: var(--f1-ink);
+  color: var(--f1-surface);
 }
-.f1-segmented label {
-  position: relative;
-  color: var(--f1-ink);
-  font-size: 0.85rem;
-}
-.f1-segmented input {
-  position: absolute;
-  opacity: 0;
-  inset: 0;
-  margin: 0;
-  cursor: pointer;
-}
-.f1-segmented span {
-  display: block;
-  padding: 0.3rem 0.65rem;
-  background: var(--f1-raised);
-}
-.f1-segmented label + label span { border-left: 1px solid var(--f1-faint); }
-.f1-segmented input:checked + span { background: var(--f1-ink); color: var(--f1-surface); }
-.f1-segmented input:focus-visible + span { outline: 2px solid var(--f1-series-1); outline-offset: -2px; }
 
 .f1-career-search { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--f1-faint); border-radius: 6px; background: var(--f1-surface); color: var(--f1-ink); min-width: 14rem; }
 
@@ -525,4 +533,34 @@
   --f1-surface: var(--surface);
   --f1-raised: var(--slate);
   --f1-line: var(--muted);
+}
+
+/* The F1 section spans the full viewport width on a black background; the painter above keeps the
+   page surface, so the two read as separate regions. The section's padding-top gives the space above
+   the first title, so the first feature drops its own margin. The panels keep the dark-theme palette,
+   so light ink and bright picks read on black; the surface token becomes black to match the band. */
+.class-demo-f1 {
+  background: var(--black);
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  /* Bottom padding carries the section gap, so the black band reaches the next section. */
+  padding: calc(var(--section-gap) * 2) calc(50vw - 50%) var(--section-gap);
+}
+.class-demo-f1 > :first-child .f1-feature {
+  margin-top: 0;
+}
+.class-demo-f1 .f1-career.f1-counter,
+.class-demo-f1 .f1-race.f1-panel {
+  --f1-ink: #ececf0;
+  --f1-muted: #a3a3ab;
+  --f1-faint: #3a3a40;
+  --f1-surface: #000000;
+  --f1-raised: #222226;
+  --f1-line: #55555c;
+  /* Picked race lines follow the career ramp: four lavender shades from the same family. */
+  --f1-pick-1: #d8d5e5;
+  --f1-pick-2: #b2accb;
+  --f1-pick-3: #8d84b1;
+  --f1-pick-4: #6b5d97;
+  --f1-hard-edge: #9a9aa0;
 }

@@ -1,9 +1,10 @@
 /*
  * career-counter.js
- * Q9 / Q10: the GOAT counter. Career championships, wins, podiums or points accumulating race by
- * race since 1950, for drivers (data/f1-careers.js) or constructors (data/f1-constructors.js),
- * against the calendar or against races started. One script runs every panel on the page:
- *   <section class="f1-career f1-counter" data-kind="drivers">  or  data-kind="constructors"
+ * Q9 / Q10: the career counters. Championships, wins, podiums or points (today's system) accumulate race by race
+ * since 1950, for drivers (data/f1-careers.js) or constructors (data/f1-constructors.js), against
+ * the calendar or against races started. One panel holds both kinds on the same plot; a pill
+ * toggle switches between them. One script runs every panel on the page:
+ *   <section class="f1-career f1-counter" data-kind="drivers">
  * with its controls marked by data-part (see f1-viz-demo.html).
  *
  * Scaling to many drivers: only the leaders at the playhead (as many as there is room to
@@ -41,8 +42,11 @@
       data: () => F1.careers,
       started: "Grand Prix starts",
       unit: "starts",
+      axisCareer: "By races started",
+      addLabel: "Add a driver",
+      note: "Grand Prix starts since 1950, without the Indianapolis 500 rounds of 1950–1960. Championships count at each title season's final race. Points score with today's system: every classified finish 25-18-15-12-10-8-6-4-2-1. Only the leaders are coloured; other selected drivers are grey lines (hover for names).",
       // [driverID, name, code, nationality, raceIndexes, positions, points]
-      entities: (data) => data.drivers.map(([id, name, , nationality, raceIndexes, positions, points]) => {
+      entities: (data) => data.drivers.map(([id, name, , nationality, raceIndexes, positions]) => {
         const parts = name.split(" ");
         return {
           id, name, nationality, raceIndexes,
@@ -52,7 +56,6 @@
           value: {
             wins: (i) => (Math.abs(positions[i]) === 1 ? 1 : 0),
             podiums: (i) => (positions[i] !== 0 && Math.abs(positions[i]) <= 3 ? 1 : 0),
-            points: (i) => points[i],
             rescored: (i) => (positions[i] > 0 && positions[i] <= 10 ? CAREER.rescore[positions[i] - 1] : 0)
           }
         };
@@ -62,8 +65,11 @@
       data: () => F1.constructors,
       started: "Grand Prix entered",
       unit: "races",
+      axisCareer: "By races entered",
+      addLabel: "Add a constructor",
+      note: "Constructors are chassis makers: Lotus-Climax, Lotus-Ford and Team Lotus count as Lotus. The constructors' championship began in 1958, so championships count from then. Points score with today's system: every classified car 25-18-15-12-10-8-6-4-2-1, from 1950. Podiums count each car on the podium.",
       // [constructorID, name, nationality, raceIndexes, cars, wins, podiums, awardedPoints, rescoredPoints]
-      entities: (data) => data.constructors.map(([id, name, nationality, raceIndexes, , wins, podiums, awarded, rescored]) => ({
+      entities: (data) => data.constructors.map(([id, name, nationality, raceIndexes, , wins, podiums, , rescored]) => ({
         id, name, nationality, raceIndexes,
         short: name,
         initial: "",
@@ -71,24 +77,23 @@
         value: {
           wins: (i) => wins[i],
           podiums: (i) => podiums[i],
-          points: (i) => awarded[i],
           rescored: (i) => rescored[i]
         }
       }))
     }
   };
   const METRIC_LABELS = {
-    titles: "championships", wins: "wins", podiums: "podiums", points: "points", rescored: "points (today's system)"
+    titles: "championships", wins: "wins", podiums: "podiums", rescored: "points (today's system)"
   };
 
   document.querySelectorAll(".f1-counter[data-kind]").forEach((panel) => {
     const kind = KINDS[panel.dataset.kind];
     if (kind && kind.data()) {
-      setUpCounter(panel, kind);
+      setUpCounter(panel);
     }
   });
 
-  function setUpCounter(panel, kind) {
+  function setUpCounter(panel) {
     panel.hidden = false;
 
     /* ---------- Elements ---------- */
@@ -105,6 +110,9 @@
     const note = part("note");
     const metricInputs = Array.from(panel.querySelectorAll('input[data-part="metric"]'));
     const axisInputs = Array.from(panel.querySelectorAll('input[data-part="axis"]'));
+    const kindInputs = Array.from(panel.querySelectorAll('input[name="career-kind"]'));
+    const axisCareerLabel = part("axis-career");
+    const addLabel = part("add-label");
     const number = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
 
     function svgElement(name, attributes, parent) {
@@ -129,25 +137,65 @@
 
     /* ---------- Data ---------- */
 
-    const data = kind.data();
-    const races = data.races;   // [calendarX, season, round, name, date]
-    const latestSeason = races[races.length - 1][1];
-    // A season still in progress (data.latest.complete === false) ends the axis at its latest race
-    // and is labelled "so far"; older data files without "latest" behave as a finished season.
-    const latest = data.latest || {};
-    const inProgress = latest.complete === false && latest.season === latestSeason;
-    const axisEnd = inProgress ? races[races.length - 1][0] + 0.02 : latestSeason + 1;
-    const endLabel = inProgress
-      ? latestSeason + " so far (" + latest.roundsRun + (latest.rounds ? " of " + latest.rounds : "") + " rounds)"
-      : "End of " + latestSeason;
-    const drivers = kind.entities(data).map((entity) => Object.assign(entity, {
-      firstSeason: races[entity.raceIndexes[0]][1],
-      lastSeason: races[entity.raceIndexes[entity.raceIndexes.length - 1]][1],
-      starts: entity.raceIndexes.length,
-      calendar: Float64Array.from(entity.raceIndexes, (race) => races[race][0]),
-      cumulative: {}
-    }));
-    const byId = new Map(drivers.map((driver) => [driver.id, driver]));
+    // The kind-dependent state. loadKind() fills it from the active kind; switchKind() re-runs it.
+    let kindName = panel.dataset.kind;
+    let kind = KINDS[kindName];
+    let data, races, latestSeason, latest, inProgress, axisEnd, endLabel, drivers, byId, byLabel;
+
+    function loadKind() {
+      kind = KINDS[kindName];
+      data = kind.data();
+      races = data.races;   // [calendarX, season, round, name, date]
+      latestSeason = races[races.length - 1][1];
+      // A season still in progress (data.latest.complete === false) ends the axis at its latest race
+      // and is labelled "so far"; older data files without "latest" behave as a finished season.
+      latest = data.latest || {};
+      inProgress = latest.complete === false && latest.season === latestSeason;
+      axisEnd = inProgress ? races[races.length - 1][0] + 0.02 : latestSeason + 1;
+      if (inProgress) {
+        endLabel = latestSeason + " so far (" + latest.roundsRun + (latest.rounds ? " of " + latest.rounds : "") + " rounds)";
+      } else {
+        endLabel = "End of " + latestSeason;
+      }
+      drivers = kind.entities(data).map((entity) => Object.assign(entity, {
+        firstSeason: races[entity.raceIndexes[0]][1],
+        lastSeason: races[entity.raceIndexes[entity.raceIndexes.length - 1]][1],
+        starts: entity.raceIndexes.length,
+        calendar: Float64Array.from(entity.raceIndexes, (race) => races[race][0]),
+        cumulative: {}
+      }));
+      byId = new Map(drivers.map((driver) => [driver.id, driver]));
+
+      // The name list, the labels, and the note describe the active kind.
+      while (nameList.firstChild) {
+        nameList.removeChild(nameList.firstChild);
+      }
+      drivers.slice().sort((a, b) => a.short.localeCompare(b.short) || a.name.localeCompare(b.name)).forEach((driver) => {
+        const option = document.createElement("option");
+        option.value = driver.name + " (" + driver.firstSeason + "–" + driver.lastSeason + ")";
+        nameList.appendChild(option);
+      });
+      byLabel = new Map(drivers.map((driver) => [driver.name + " (" + driver.firstSeason + "–" + driver.lastSeason + ")", driver.id]));
+      note.textContent = kind.note;
+      axisCareerLabel.textContent = kind.axisCareer;
+      addLabel.textContent = kind.addLabel;
+    }
+
+    // Move the plot to the other kind. The selection cannot carry over, so the top 10 load fresh.
+    function switchKind(newKindName) {
+      if (newKindName === kindName || !KINDS[newKindName]) {
+        return;
+      }
+      cursor = Infinity;
+      stop();
+      kindName = newKindName;
+      panel.dataset.kind = newKindName;   // the CSS colour ramp follows the kind
+      loadKind();
+      hidden.clear();
+      slots.clear();
+      homeSlots.clear();
+      setSelection(presets.top10());
+    }
 
     // How many of an entity's starts came at or before a race (binary search on its race indexes).
     function startsUpTo(driver, raceIndex) {
@@ -593,14 +641,8 @@
       });
     });
 
-    // The search box offers every driver; picking one (or pressing Enter on an exact name) adds them.
-    drivers.slice().sort((a, b) => a.short.localeCompare(b.short) || a.name.localeCompare(b.name)).forEach((driver) => {
-      const option = document.createElement("option");
-      option.value = driver.name + " (" + driver.firstSeason + "–" + driver.lastSeason + ")";
-      nameList.appendChild(option);
-    });
-    const byLabel = new Map(drivers.map((driver) => [driver.name + " (" + driver.firstSeason + "–" + driver.lastSeason + ")", driver.id]));
-
+    // The search box offers every entity of the active kind; picking one (or pressing Enter on an
+    // exact name) adds them.
     function addFromSearch() {
       const text = search.value.trim();
       let id = byLabel.get(text);
@@ -638,6 +680,13 @@
       useLog = logToggle.checked;
       render();
     });
+
+    // The pill toggle moves the same plot between drivers and constructors.
+    kindInputs.forEach((input) => input.addEventListener("change", () => {
+      if (input.checked) {
+        switchKind(input.value);
+      }
+    }));
 
     /* ---------- Replay and scrubbing ---------- */
 
@@ -724,6 +773,7 @@
     const checkedAxis = axisInputs.find((input) => input.checked);
     axis = checkedAxis ? checkedAxis.value : axis;
     useLog = logToggle.checked;
+    loadKind();
     const start = (panel.dataset.ids || "").split(",").map(Number).filter((id) => byId.has(id));
     setSelection(start.length ? start : presets.top10());
   }

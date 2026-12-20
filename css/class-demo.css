@@ -6,7 +6,9 @@
 
 .class-demo {
   background: var(--surface);
-  padding: calc(env(safe-area-inset-top, 0px) + var(--heading-space)) 0 var(--section-gap);
+  /* Bottom padding is 0. The F1 band below carries the section gap on its own black background,
+     so no surface-coloured strip shows between the band and the next section. */
+  padding: calc(env(safe-area-inset-top, 0px) + var(--heading-space)) 0 0;
   scroll-margin-top: calc(-1 * (env(safe-area-inset-top, 0px) + var(--nav-height)));
 }
 
@@ -199,8 +201,8 @@
   font-weight: 600;
 }
 
-/* F1 features: three full-width panels (driver counter, constructor counter, race chart),
-   each in its own scroll pause. Script: js/career-counter.js and js/race-chart.js. */
+/* F1 features: two full-width panels (the career counter, with a drivers/constructors toggle,
+   and the race chart), each in its own scroll pause. Script: js/career-counter.js and js/race-chart.js. */
 
 .class-demo .f1-feature {
   margin-top: calc(var(--section-gap) * 2);
@@ -212,8 +214,4 @@
   letter-spacing: -0.03em;
   line-height: 1;
   margin: 0 0 18px;
-}
-
-.class-demo .f1-feature .f1-note {
-  max-width: 75ch;
 }
