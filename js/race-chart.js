@@ -7,6 +7,8 @@
  * Highlighted drivers (the podium to start with) are coloured; the driver buttons toggle
  * them. Dragging along the chart, or its arrow keys, moves to a lap; Replay draws the race
  * from the start. Hovering a line shows the driver.
+ *
+ * Shared with f1-viz-demo/js/race-chart.js; keep the two copies in sync.
  */
 (function (Site) {
   "use strict";

@@ -183,7 +183,7 @@
   let currentY = 0;
   let revealRadius = 0;              
   let revealRadiusGoal = 0;
-  let revealRadiusFull = 150;
+  let revealRadiusFull = 150;        // placeholder; measureHero sets the real value
   let mode = "scan";                 // "scan" (idle), "track" (cursor), or "lock" (finger down on phones)
   let frameCount = 0;
   const scanStartTime = performance.now();

@@ -11,7 +11,6 @@ from .jsout import short_code
 
 HAS_PITS = 1
 HAS_NEUTRAL = 2
-HAS_TYRES = 4
 FIRST_SEASON = 1996
 
 

@@ -8,8 +8,8 @@ standings snapshot of each complete season.
 
 from collections import defaultdict
 
+from .jsout import number, race_list, short_code, titles_payload
 from .model import INDIANAPOLIS_CIRCUIT_ID, INDIANAPOLIS_LAST_YEAR
-from .jsout import race_list, titles_payload, short_code
 
 MIN_YEAR = 1950
 
@@ -135,6 +135,6 @@ def careers_payload(rows, titles, latest):
         payload["drivers"].append([
             driver_id, driver["name"], driver["code"], driver["nationality"],
             [race for race, _, _ in starts], [position for _, position, _ in starts],
-            [int(points) if points == int(points) else points for _, _, points in starts],
+            [number(points) for _, _, points in starts],
         ])
     return payload
