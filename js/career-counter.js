@@ -46,10 +46,10 @@
       addLabel: "Add a driver",
       note: "Grand Prix starts since 1950, without the Indianapolis 500 rounds of 1950–1960. Championships count at each title season's final race. Points score with today's system: every classified finish 25-18-15-12-10-8-6-4-2-1. Only the leaders are coloured; other selected drivers are grey lines (hover for names).",
       // [driverID, name, code, nationality, raceIndexes, positions, points]
-      entities: (data) => data.drivers.map(([id, name, , nationality, raceIndexes, positions]) => {
+      entities: (data) => data.drivers.map(([id, name, , nationality, raceIndexes, positions, points]) => {
         const parts = name.split(" ");
         return {
-          id, name, nationality, raceIndexes,
+          id, name, nationality, raceIndexes, points,
           short: parts[parts.length - 1],
           initial: parts[0].charAt(0) + ".",
           titleRaces: data.titles[id] || [],
@@ -69,8 +69,8 @@
       addLabel: "Add a constructor",
       note: "Constructors are chassis makers: Lotus-Climax, Lotus-Ford and Team Lotus count as Lotus. The constructors' championship began in 1958, so championships count from then. Points score with today's system: every classified car 25-18-15-12-10-8-6-4-2-1, from 1950. Podiums count each car on the podium.",
       // [constructorID, name, nationality, raceIndexes, cars, wins, podiums, awardedPoints, rescoredPoints]
-      entities: (data) => data.constructors.map(([id, name, nationality, raceIndexes, , wins, podiums, , rescored]) => ({
-        id, name, nationality, raceIndexes,
+      entities: (data) => data.constructors.map(([id, name, nationality, raceIndexes, , wins, podiums, awardedPoints, rescored]) => ({
+        id, name, nationality, raceIndexes, points: awardedPoints,
         short: name,
         initial: "",
         titleRaces: data.titles[id] || [],
@@ -103,7 +103,6 @@
     const chart = part("chart");
     const readout = part("readout");
     const playButton = part("play");
-    const logToggle = part("log");
     const search = part("search");
     const nameList = part("names");
     const chipList = part("chips");
@@ -244,7 +243,6 @@
 
     let metric = "wins";
     let axis = "year";           // "year" (calendar) or "career" (races started)
-    let useLog = false;
     const selection = [];        // driver ids in the order they were added
     const hidden = new Set();    // selected but switched off
     const slots = new Map();     // leader id -> colour slot, kept while they stay a leader
@@ -299,8 +297,19 @@
     }
 
     function scaleY(value, max) {
-      const fraction = useLog ? Math.log10(1 + value) / Math.log10(1 + max) : value / max;
-      return top + plotHeight - clamp(fraction, 0, 1.05) * plotHeight;
+      const fraction = clamp(value / max, 0, 1.05);
+      return top + plotHeight - fraction * plotHeight;
+    }
+
+    // Points an entity scored in the latest season. The grid preset uses it to skip zero scorers.
+    function latestSeasonPoints(entity) {
+      let sum = 0;
+      for (let j = 0; j < entity.raceIndexes.length; j++) {
+        if (races[entity.raceIndexes[j]][1] === latestSeason) {
+          sum += entity.points[j];
+        }
+      }
+      return sum;
     }
 
     /* ---------- Drawing ---------- */
@@ -391,22 +400,11 @@
     }
 
     function drawAxes(x0, x1, sx) {
-      // Vertical: linear ticks, or 1-2-5 steps on the log scale.
+      // Vertical: linear ticks.
       const ticks = [];
-      if (useLog) {
-        for (let power = 1; power <= shownMax * 10; power *= 10) {
-          [1, 2, 5].forEach((step) => {
-            if (step * power <= shownMax * 1.02) {
-              ticks.push(step * power);
-            }
-          });
-        }
-        ticks.unshift(0);
-      } else {
-        const step = niceStep(shownMax / 5);
-        for (let value = 0; value <= shownMax * 1.02; value += step) {
-          ticks.push(value);
-        }
+      const step = niceStep(shownMax / 5);
+      for (let value = 0; value <= shownMax * 1.02; value += step) {
+        ticks.push(value);
       }
       ticks.forEach((value) => {
         const y = scaleY(value, shownMax).toFixed(1);
@@ -415,8 +413,8 @@
       });
       // Horizontal: decades (or five-year steps) on the calendar; races started otherwise.
       const span = x1 - x0;
-      const step = axis === "year" ? (span > 40 ? 10 : 5) : niceStep(span / 8);
-      for (let value = Math.ceil(x0 / step) * step; value <= x1; value += step) {
+      const xStep = axis === "year" ? (span > 40 ? 10 : 5) : niceStep(span / 8);
+      for (let value = Math.ceil(x0 / xStep) * xStep; value <= x1; value += xStep) {
         const x = sx(value).toFixed(1);
         svgElement("line", { class: "f1-career-gridline", x1: x, x2: x, y1: top, y2: top + plotHeight }, axisLayer);
         svgElement("text", { class: "f1-career-tick is-x", x, y: top + plotHeight + 18 }, axisLayer).textContent = String(value);
@@ -555,7 +553,6 @@
           remove.textContent = "×";
           remove.addEventListener("click", () => {
             removeDriver(id);
-            search.focus();      // the chip is gone, so the keyboard focus moves to the search box
           });
           item.append(toggle, remove);
           chipList.appendChild(item);
@@ -620,8 +617,9 @@
 
     /* ---------- Presets and search ---------- */
 
-    function topBy(count, pool) {
+    function topBy(count, pool, floor) {
       return (pool || drivers)
+        .filter((driver) => !floor || finalTotal(driver) > 0)
         .map((driver) => [driver.id, finalTotal(driver)])
         .sort((a, b) => b[1] - a[1])
         .slice(0, count)
@@ -629,9 +627,10 @@
     }
 
     const presets = {
-      top10: () => topBy(10),
-      top25: () => topBy(25),
-      grid: () => topBy(40, drivers.filter((driver) => driver.lastSeason === latestSeason)),
+      top10: () => topBy(10, null, true),
+      top25: () => topBy(25, null, true),
+      grid: () => topBy(40, drivers.filter((driver) =>
+        driver.lastSeason === latestSeason && latestSeasonPoints(driver) > 0)),
       clear: () => []
     };
     panel.querySelectorAll("[data-preset]").forEach((button) => {
@@ -676,10 +675,6 @@
       cursor = Infinity;
       render();
     }));
-    logToggle.addEventListener("change", () => {
-      useLog = logToggle.checked;
-      render();
-    });
 
     // The pill toggle moves the same plot between drivers and constructors.
     kindInputs.forEach((input) => input.addEventListener("change", () => {
@@ -772,7 +767,6 @@
     metric = checkedMetric ? checkedMetric.value : metric;
     const checkedAxis = axisInputs.find((input) => input.checked);
     axis = checkedAxis ? checkedAxis.value : axis;
-    useLog = logToggle.checked;
     loadKind();
     const start = (panel.dataset.ids || "").split(",").map(Number).filter((id) => byId.has(id));
     setSelection(start.length ? start : presets.top10());
