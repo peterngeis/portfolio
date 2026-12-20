@@ -21,6 +21,14 @@
 !js/
 !js/*.js
 
+!f1-data/
+!f1-data/*.js
+
+!f1build/
+!f1build/*.py
+
+!refresh.py
+
 !fonts/
 !fonts/*.woff2
 !fonts/*.txt

@@ -6,7 +6,9 @@
 
 .class-demo {
   background: var(--surface);
-  padding: calc(env(safe-area-inset-top, 0px) + var(--heading-space)) 0 var(--section-gap);
+  /* Bottom padding is 0. The F1 band below carries the section gap on its own black background,
+     so no surface-coloured strip shows between the band and the next section. */
+  padding: calc(env(safe-area-inset-top, 0px) + var(--heading-space)) 0 0;
   scroll-margin-top: calc(-1 * (env(safe-area-inset-top, 0px) + var(--nav-height)));
 }
 
@@ -197,4 +199,19 @@
 .painter-readout b {
   color: var(--ink);
   font-weight: 600;
+}
+
+/* F1 features: two full-width panels (the career counter, with a drivers/constructors toggle,
+   and the race chart), each in its own scroll pause. Script: js/career-counter.js and js/race-chart.js. */
+
+.class-demo .f1-feature {
+  margin-top: calc(var(--section-gap) * 2);
+}
+
+.class-demo .f1-feature h3 {
+  font-size: clamp(32px, 4vw, 56px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  margin: 0 0 18px;
 }

@@ -35,7 +35,9 @@ window.Site = (function () {
   // There are helper methods that make the address bar quietly update to follow the section on screen below.
   const SECTION_LINKS = [
     { path: "on-the-clock", id: "on-the-clock", through: "senior-design" },
-    { path: "on-the-clock/class-demo", id: "class-demo" },
+    { path: "on-the-clock/class-demos", id: "class-demo" },
+    { path: "on-the-clock/class-demos/painter", id: "painter" },
+    { path: "on-the-clock/class-demos/f1", id: "class-demo-f1" },
     { path: "on-the-clock/senior-design", id: "senior-design" },
     { path: "off-the-clock", id: "off-the-clock", through: "builds" },
     { path: "off-the-clock/faceforward", id: "faceforward" },

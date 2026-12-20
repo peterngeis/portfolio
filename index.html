@@ -70,6 +70,7 @@
 <link rel="stylesheet" href="css/split.css">
 <link rel="stylesheet" href="css/experience.css">
 <link rel="stylesheet" href="css/class-demo.css">
+<link rel="stylesheet" href="css/f1-viz.css">
 <link rel="stylesheet" href="css/senior-design.css">
 <link rel="stylesheet" href="css/build-photo.css">
 <link rel="stylesheet" href="css/faceforward.css">
@@ -481,7 +482,7 @@
             <h3>M.S. Computer Science</h3>
             <p class="entry-organization">Northeastern University, Khoury College of Computer Sciences</p>
             <p>In September 2025, I started the program while continuing to work full time. 3.83 GPA so far, finishing in May 2028.</p>
-            <a class="entry-link" href="#on-the-clock/class-demo">See a recent systems programming project</a>
+            <a class="entry-link" href="#on-the-clock/class-demos">See a recent systems programming project</a>
           </article>
           <article class="timeline-entry" data-year="2024">
             <p class="entry-dates">January–April 2024</p>
@@ -537,7 +538,7 @@
   <!-- ========== Class demo: concurrent canvas painter ========== -->
   <section class="class-demo" id="class-demo" aria-labelledby="class-demo-heading">
     <div class="wrap">
-      <h2 class="section-heading display-type" id="class-demo-heading">Class demo</h2>
+      <h2 class="section-heading display-type" id="class-demo-heading">Class demos</h2>
 
       <div class="scroll-pause" data-pause="painter">
         <article class="feature" id="painter" aria-labelledby="painter-heading">
@@ -586,6 +587,82 @@
         </article>
       </div>
 
+      <!-- ========== F1 data visualizations, built by refresh.py from the Jolpica dump ========== -->
+
+      <!-- F1 plots, built by refresh.py from the Jolpica dump. The career counters put drivers and
+           constructors on one plot; a pill toggle switches between the two types. -->
+      <section class="class-demo-f1" id="class-demo-f1" aria-label="F1 data visualizations">
+        <!-- Q9/Q10: career counters. Data: f1-data/f1-careers.js and f1-data/f1-constructors.js.
+             Module: js/career-counter.js. -->
+        <div class="scroll-pause" data-pause="f1-careers">
+          <article class="f1-feature" id="class-demo-f1-careers" aria-labelledby="class-demo-f1-careers-heading">
+            <section class="f1-career f1-counter" data-kind="drivers" hidden>
+              <h3 id="class-demo-f1-careers-heading">F1 career counters</h3>
+              <fieldset class="segmented-control f1-kind-toggle">
+                <legend class="visually-hidden">Count drivers or constructors</legend>
+                <input type="radio" name="career-kind" id="career-kind-drivers" value="drivers" checked><label for="career-kind-drivers">Drivers</label>
+                <input type="radio" name="career-kind" id="career-kind-constructors" value="constructors"><label for="career-kind-constructors">Constructors</label>
+              </fieldset>
+              <div class="f1-controls">
+                <fieldset class="segmented-control f1-metric-toggle">
+                  <legend class="visually-hidden">Count</legend>
+                  <input type="radio" name="f1-metric" id="f1-metric-titles" data-part="metric" value="titles"><label for="f1-metric-titles">Championships</label>
+                  <input type="radio" name="f1-metric" id="f1-metric-wins" data-part="metric" value="wins" checked><label for="f1-metric-wins">Wins</label>
+                  <input type="radio" name="f1-metric" id="f1-metric-podiums" data-part="metric" value="podiums"><label for="f1-metric-podiums">Podiums</label>
+                  <input type="radio" name="f1-metric" id="f1-metric-rescored" data-part="metric" value="rescored"><label for="f1-metric-rescored">Points, today's system</label>
+                </fieldset>
+                <fieldset class="segmented-control f1-axis-toggle">
+                  <legend class="visually-hidden">Horizontal axis</legend>
+                  <input type="radio" name="f1-axis" id="f1-axis-year" data-part="axis" value="year" checked><label for="f1-axis-year">By season</label>
+                  <input type="radio" name="f1-axis" id="f1-axis-career" data-part="axis" value="career"><label for="f1-axis-career"><span data-part="axis-career">By races started</span></label>
+                </fieldset>
+                <label><input type="checkbox" data-part="log"> Log scale</label>
+              </div>
+              <div class="f1-controls">
+                <label><span data-part="add-label">Add a driver</span>
+                  <input class="f1-career-search" data-part="search" list="f1-career-names" placeholder="Type a name" autocomplete="off">
+                </label>
+                <datalist id="f1-career-names" data-part="names"></datalist>
+                <button type="button" data-preset="top10">Top 10</button>
+                <button type="button" data-preset="top25">Top 25</button>
+                <button type="button" data-preset="grid">Latest grid</button>
+                <button type="button" data-preset="clear">Clear</button>
+                <button type="button" data-part="play">Replay</button>
+              </div>
+              <p class="f1-readout" data-part="readout" aria-live="off"></p>
+              <div class="f1-career-chart" data-part="chart" role="slider" tabindex="0"
+                   aria-label="Point in time" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
+              <ul class="f1-career-chips" data-part="chips" aria-label="Selected: show, hide or remove"></ul>
+              <p class="f1-note" data-part="note"></p>
+            </section>
+          </article>
+        </div>
+
+        <!-- Q7: lap-by-lap race chart. Data: f1-data/f1-index.js plus one f1-data/f1-races-*.js per season.
+             Module: js/race-chart.js. The pipeline records no track status, so the key shows only
+             the two markings the data carries: pit stops and retirements. -->
+        <div class="scroll-pause" data-pause="f1-races">
+          <article class="f1-feature" id="class-demo-f1-races" aria-labelledby="class-demo-f1-races-heading">
+            <section class="f1-race f1-panel" id="f1-race-panel" data-race="4264" hidden>
+              <h3 id="class-demo-f1-races-heading">Every Grand Prix since 1996, lap by lap</h3>
+              <div class="f1-controls">
+                <label>Season <select id="f1-race-season"></select></label>
+                <label>Race <select id="f1-race-select"></select></label>
+                <button type="button" id="f1-race-play">Replay</button>
+                <span class="f1-readout" id="f1-race-lap" aria-live="off">Lap –</span>
+              </div>
+              <div class="f1-race-chart" id="f1-race-chart" role="slider" tabindex="0"
+                   aria-label="Lap shown" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
+              <div class="f1-key" aria-hidden="true">
+                <span><span class="f1-key-swatch is-pit"></span>Pit stop</span>
+                <span>× Retired</span>
+              </div>
+              <ol class="f1-race-drivers" id="f1-race-drivers" aria-label="Highlight drivers (finishing order)"></ol>
+              <p class="f1-note" id="f1-race-note"></p>
+            </section>
+          </article>
+        </div>
+      </section>
 
     </div>
   </section>
@@ -960,7 +1037,7 @@
 </footer>
 
 <!-- ========== Side pane (drawer) and its contents: any button with data-drawer="template-id" opens it ========== -->
-<dialog class="drawer" id="drawer" aria-labelledby="drawer-title">
+<dialog class="drawer" id="drawer" aria-label="Project details">
   <div class="drawer-scroll-area">
     <button class="pill drawer-close-button" type="button" id="drawer-close">Close</button>
     <div class="drawer-body" id="drawer-body"></div>
@@ -968,7 +1045,7 @@
 </dialog>
 
 <template id="drawer-pc">
-  <h3 class="display-type" id="drawer-title">Liquid-cooled PCs</h3>
+  <h3 class="display-type">Liquid-cooled PCs</h3>
   <p>My current build runs a Ryzen 9 5900X and an EVGA RTX 3080 Ti with a custom liquid cooling loop in a Lian Li O11 Dynamic EVO. My builds integrate hardware from several manufacturers, and I enjoy the artistic aspects of hand-bent PMMA tubing and 3D-printed brackets. To tune CPU, GPU, and memory overclocking curves, I used AMD Ryzen Master and EVGA Precision X1 while simulating machine learning and CAD workloads.</p>
   <p>I also help engineers, designers, and computer scientists troubleshoot and assemble their own builds.</p>
   <div class="links">
@@ -984,7 +1061,7 @@
 </template>
 
 <template id="drawer-winch">
-  <h3 class="display-type" id="drawer-title">Ski winch and go-kart</h3>
+  <h3 class="display-type">Ski winch and go-kart</h3>
   <p>A gas-powered winch for towing skiers and snowboarders into jumps. It pulls a 180 lb rider past 40 mph using a 6 HP engine, a variable torque converter, a bail brake, and a high-strength steel frame from recycled material.</p>
   <p>A local skate shop, THURO, rented it for ski, snowboard, and skateboard video shoots. I later built a go-kart around the same drivetrain with recycled fence posts!</p>
   <div class="links">
@@ -1000,7 +1077,7 @@
 </template>
 
 <template id="drawer-componentry">
-  <h3 class="display-type" id="drawer-title">Keyboard model</h3>
+  <h3 class="display-type">Keyboard model</h3>
   <p>A project working up toward my CSWA (Certified SOLIDWORKS Associate), using both surface and solid body modeling.</p>
   <div class="drawer-photos">
     <figure class="wide natural"><img src="images/keyboard-front.webp" width="2400" height="1200" alt="The whole black keyboard, rendered from the front" loading="lazy"><figcaption class="caption">The full board</figcaption></figure>
@@ -1011,7 +1088,7 @@
 </template>
 
 <template id="drawer-band">
-  <h3 class="display-type" id="drawer-title">Dogs in Green</h3>
+  <h3 class="display-type">Dogs in Green</h3>
   <p>I did the sound engineering, mixing, and studio setup for their 2023 album <i>Artificial Baby</i>, and helped run their small shows.</p>
   <div class="links">
     <a class="pill" href="https://open.spotify.com/track/75Q1ohpPoDaoib7PHnl7px" target="_blank" rel="noopener"><span class="play-icon" aria-hidden="true"></span>Listen to “Ms. Don McLean” on Spotify</a>
@@ -1047,5 +1124,13 @@
 <script src="js/painter.js" defer></script>
 <script src="js/faceforward-recording.js" defer></script>
 <script src="js/glance-filter.js" defer></script>
+<!-- F1 data visualizations. Order matters: index, loader, preloaded counters, then the modules.
+     Data files come from refresh.py (portfolio/f1-data/). -->
+<script src="f1-data/f1-index.js" defer></script>
+<script src="js/f1-data.js" defer data-f1-base="f1-data/"></script>
+<script src="f1-data/f1-careers.js" defer></script>
+<script src="f1-data/f1-constructors.js" defer></script>
+<script src="js/career-counter.js" defer></script>
+<script src="js/race-chart.js" defer></script>
 </body>
 </html>
