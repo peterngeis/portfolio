@@ -1,5 +1,6 @@
 """Open the Jolpica CSV dump from a folder, a zip file, or a cached download."""
 
+import io
 import os
 import urllib.request
 import zipfile
@@ -33,6 +34,7 @@ class DumpSource:
                 raise SystemExit(f"Missing {name} in {self.directory}")
             return path
         if self._names is None:
+            assert self._zip is not None
             self._names = {os.path.basename(n): n for n in self._zip.namelist() if n.endswith(".csv")}
         member = self._names.get(name)
         if member is None:
@@ -44,7 +46,9 @@ class DumpSource:
         import csv
         path = self._path_for(table)
         if self.zip_path:
-            handle = self._zip.open(path, "r", encoding="utf-8-sig", newline="")
+            assert self._zip is not None
+            raw = self._zip.open(path, "r")
+            handle = io.TextIOWrapper(raw, encoding="utf-8-sig", newline="")
         else:
             handle = open(path, newline="", encoding="utf-8-sig")
         try:
