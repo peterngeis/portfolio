@@ -1,44 +1,56 @@
 /*
  * f1-viz.css
- * The F1 band in the class demos: the career counter (js/career-counter.js) and the lap-by-lap race chart
- * (js/race-chart.js). The band is black in both themes, so every colour here is set once, on the band.
+ * The F1 part of the class demos: the career counter (js/career-counter.js) and the lap-by-lap race chart
+ * (js/race-chart.js). It sits on the class demo's surface and follows the light and dark themes like the
+ * painter above it: colours come from the site's tokens (css/base.css), and only the chart palette has a
+ * set per theme.
  */
 
-/* ---------- The band and its colours ---------- */
+/* ---------- Colours ---------- */
 
-/* Full viewport width on black; the painter above keeps the page surface, so the two read as separate regions.
-   The top margin keeps the painter off the band's edge; the bottom padding carries the section gap. */
 .class-demo-f1 {
-  --f1-ink: #ececf0;
-  --f1-muted: #a3a3ab;
-  --f1-faint: #3a3a40;
-  --f1-surface: #000000;
-  --f1-raised: #222226;
-  --f1-line: #55555c;                        /* unpicked race lines, unled career lines */
-  --f1-sc: rgba(232, 163, 61, 0.22);         /* race laps under safety car, VSC, red flag */
+  --f1-ink: var(--ink);                       /* hovered and highlighted lines, the playhead */
+  --f1-text: var(--text);
+  --f1-muted: var(--muted);
+  --f1-faint: var(--line);                    /* gridlines, quiet borders */
+  --f1-surface: var(--surface);               /* the background, and the halo behind chart labels */
+  --f1-raised: var(--slate);                  /* small pills */
+  --f1-line: color-mix(in oklch, var(--muted) 50%, var(--surface));   /* unpicked and unled lines */
+  --f1-sc: rgba(232, 163, 61, 0.22);          /* race laps under safety car, VSC, red flag */
   --f1-vsc: rgba(232, 163, 61, 0.11);
   --f1-red: rgba(209, 73, 91, 0.2);
 
-  /* Duotone: lavender (the site's #CEC2F6 family) and a warm sand alternate by rank and step darker together,
-     so rank reads from lightness and neighbours differ by hue. Each holds at least 5:1 on black. --f1-1 goes to
-     the leader. --f1-leaders is how many career leaders get a colour (js/career-counter.js reads it); race
-     highlights take the same eight in order, then repeat (js/race-chart.js, CHART.colours). */
+  /* Duotone: lavender (the site's accent) and teal alternate by rank and step in lightness together, so rank
+     reads from lightness and neighbours differ by hue. --f1-1 goes to the leader. --f1-leaders is how many career
+     leaders get a colour (js/career-counter.js reads it); race highlights take the same eight in order, then
+     repeat (js/race-chart.js, CHART.colours). Dark theme: light to deeper, at least 5:1 on the surface. */
   --f1-leaders: 8;
-  --f1-1: #EFEBFF;
-  --f1-2: #FBD094;
-  --f1-3: #C2B1F8;
-  --f1-4: #D3A056;
-  --f1-5: #A08FE6;
-  --f1-6: #BC8A4A;
-  --f1-7: #8B79D8;
-  --f1-8: #A87A44;
+  --f1-1: #EFECFE;
+  --f1-2: #8EE6E5;
+  --f1-3: #C0B2F9;
+  --f1-4: #5EC4C4;
+  --f1-5: #9F8FE9;
+  --f1-6: #3FA8A5;
+  --f1-7: #8879D8;
+  --f1-8: #319491;
 
-  background: var(--black);
-  width: 100vw;
-  margin-left: calc(50% - 50vw);
+  /* The painter's surface carries on; the section gap sits above and below. */
   margin-top: calc(var(--section-gap) * 2);
-  padding: calc(var(--section-gap) * 2) calc(50vw - 50%);
+  padding-bottom: calc(var(--section-gap) * 2);
 }
+
+/* Light theme: deep to lighter, the leader darkest; at least 3:1 on the surface (the bar for chart lines). */
+:root[data-theme="light"] .class-demo-f1 {
+  --f1-1: #3F2B7B;
+  --f1-2: #005C60;
+  --f1-3: #5D43AC;
+  --f1-4: #087578;
+  --f1-5: #6F5FC3;
+  --f1-6: #248485;
+  --f1-7: #7D72C9;
+  --f1-8: #3C8F8F;
+}
+
 .class-demo-f1 > :first-child .f1-feature { margin-top: 0; }
 
 .f1-race,
@@ -56,7 +68,12 @@
 
 /* ---------- Toolbar ----------
    The painter's parts: the kind toggle is a .segmented-control, Replay and Clear are .pills, and the choices are
-   pill menus (js/pill-menu.js; both styled in css/class-demo.css). All 44px tall, so the row wraps cleanly. */
+   pill menus (js/pill-menu.js; both styled in css/class-demo.css). All 44px tall, so the row wraps cleanly.
+   The menus and the search group are invisible to the layout here (display: contents); phones arrange them
+   into rows (below). */
+.f1-menus,
+.f1-find { display: contents; }
+
 .f1-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -66,10 +83,6 @@
   color: var(--f1-ink);
 }
 
-/* On the band, a chosen segment and an open pill menu fill with the band's ink in either theme. */
-.class-demo-f1 .segmented-control input:checked + label { background: var(--f1-ink); color: var(--f1-surface); }
-.class-demo-f1 .pill-menu.is-open .pill-menu-toggle { background: var(--f1-ink); border-color: var(--f1-ink); color: var(--f1-surface); }
-.class-demo-f1 .segmented-control.pill-menu-list { background: var(--f1-surface); color: var(--f1-ink); }
 
 .f1-search {
   display: inline-flex;
@@ -119,8 +132,7 @@
 
 .f1-lede {
   margin: 0 0 18px;
-  color: var(--f1-ink);
-  opacity: 0.88;
+  color: var(--f1-text);
 }
 
 .f1-note {
@@ -217,12 +229,21 @@
 
   .f1-search { max-width: none; }
 
-  /* Both charts run edge to edge, past the page's side margins, so the plot gets the phone's full width. */
-  .f1-race-chart,
-  .f1-career-chart {
-    margin-left: calc(var(--gutter) * -1);
-    margin-right: calc(var(--gutter) * -1);
-  }
+  /* The toolbar in three short rows of 36px controls (44px on desktop):
+       Drivers | Constructors ............ Replay
+       Wins   By season   Top 10
+       Add a driver ................... Clear
+     The race chart's row (season, race, Replay) stays one row. */
+  .f1-toolbar { gap: 8px; }
+  .f1-toolbar .pill { min-height: 36px; padding: 0 14px; font-size: 14px; }
+  .f1-toolbar .segmented-control { padding: 2px; }
+  .f1-toolbar .segmented-control label { min-height: 30px; padding: 0 14px; font-size: 14px; }
+  .f1-kind-toggle { order: 1; }
+  .f1-toolbar > .pill { order: 2; margin-left: auto; }
+  .f1-menus { order: 3; display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 8px; }
+  .f1-find { order: 4; display: flex; flex: 1 1 100%; gap: 8px; }
+  .f1-search { flex: 1 1 auto; }
+  .f1-search input { min-height: 36px; font-size: 16px; }   /* 16px: iOS zooms into smaller inputs on focus */
 
   .pill-menu-wide { flex: 1 1 10rem; }
 
@@ -231,11 +252,27 @@
 
 /* ---------- Both charts ---------- */
 
+/* Framed like the painter's chart and FaceForward's glance chart: a 1.5px line, 4px corners, a little air. */
 .f1-race-chart,
 .f1-career-chart {
+  padding: 12px 12px 10px;
+  border: 1.5px solid var(--f1-faint);
+  border-radius: 4px;
   touch-action: pan-y;
   cursor: ew-resize;
-  border-radius: 8px;
+}
+
+/* Phones: both charts run edge to edge, past the page's side margins, so the plot gets the phone's full width;
+   the frame keeps its top and bottom lines. */
+@media (max-width: 760px) {
+  .f1-race-chart,
+  .f1-career-chart {
+    margin-left: calc(var(--gutter) * -1);
+    margin-right: calc(var(--gutter) * -1);
+    padding: 10px 0 8px;
+    border-width: 1.5px 0;
+    border-radius: 0;
+  }
 }
 
 .f1-race-chart:focus-visible,
@@ -344,7 +381,7 @@
 }
 .f1-career-cursor.is-hidden { display: none; }
 
-/* Lines outside the leaders are thin and grey */
+/* Lines outside the leaders: thin and grey, fainter again when many are selected. */
 .f1-career-line {
   fill: none;
   stroke: var(--f1-line);
@@ -369,7 +406,7 @@
 .f1-career-label {
   font-size: 12px;
   dominant-baseline: central;
-  paint-order: stroke;          /* a halo in the page colour keeps labels readable over other lines */
+  paint-order: stroke;          /* a halo in the band's colour keeps labels readable over other lines */
   stroke: var(--f1-surface);
   stroke-width: 4px;
   stroke-linejoin: round;

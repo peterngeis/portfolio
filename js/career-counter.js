@@ -1,7 +1,8 @@
 /*
  * career-counter.js
  * Q9 / Q10: the career counters. Championships, wins, podiums or points (today's system) accumulate race by race
- * since 1950. One panel holds both kinds on the same plot; a pill
+ * since 1950, for drivers (data/f1-careers.js) or constructors (data/f1-constructors.js), against
+ * the calendar or against races started. One panel holds both kinds on the same plot; a pill
  * toggle switches between them. One script runs every panel on the page:
  *   <section class="f1-career f1-counter" data-kind="drivers">
  * with its controls marked by data-part (see f1-viz-demo.html).
@@ -12,9 +13,11 @@
  * the leader at the playhead, so a replay shows totals outgrowing earlier eras.
  * Dragging along the chart, or its arrow keys, moves the playhead; Replay runs it from the start.
  *
- * The axis and the preset are <select>s, so the toolbar wraps to two short rows on a phone.
- * The chart's viewBox follows the panel's width, so text stays readable on a phone,
- * and its height is capped by the screen. 
+ * Controls are compact: the count, the axis and the preset are <select>s, so the toolbar wraps to
+ * two short rows on a phone. Story buttons (data-story-*) jump to a ready-made comparison and
+ * replay it. The chart's viewBox follows the panel's width, so text stays readable on a phone,
+ * and its height is capped by the screen. The number of coloured leaders comes from the CSS
+ * custom property --f1-leaders (the palette in css/f1-viz.css), up to CAREER.maxLeaders.
  */
 (function (Site) {
   "use strict";
@@ -30,7 +33,7 @@
     width: 1000,               // the SVG's viewBox width; it scales to the panel
     height: 470,
     margin: { top: 14, right: 132, bottom: 36, left: 58 },
-    marginNarrow: { top: 12, right: 12, bottom: 34, left: 40 },
+    marginNarrow: { top: 12, right: 12, bottom: 34, left: 40 },   // phones: labels flip inside the plot (placeLabels)
     narrow: 600,               // below this many CSS pixels wide, the phone layout
     narrowAspect: 1.05,        // phone chart height, as a share of its width
     screenRoom: 300,           // the chart never grows taller than the screen minus this
@@ -93,6 +96,12 @@
     titles: "championships", wins: "wins", podiums: "podiums", rescored: "points (today's system)"
   };
 
+  // The chart frame's width inside its padding (css/f1-viz.css frames it like the painter's chart): what the SVG fills.
+  function contentWidth(element) {
+    const style = getComputedStyle(element);
+    return element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  }
+
   document.querySelectorAll(".f1-counter[data-kind]").forEach((panel) => {
     const kind = KINDS[panel.dataset.kind];
     if (kind && kind.data()) {
@@ -148,12 +157,15 @@
     const labelLayer = svgElement("g", { class: "f1-career-labels" }, svg);
     const cursorLine = svgElement("line", { class: "f1-career-cursor", y1: top, y2: top + plotHeight }, svg);
 
-    // One viewBox unit is about one CSS pixel up to CAREER.width.
+    // One viewBox unit is about one CSS pixel up to CAREER.width, so labels keep their size on a
+    // phone instead of shrinking with a 1000-wide drawing. Returns true when the layout changed.
     function layout() {
-      const shownWidth = chart.clientWidth;
+      const shownWidth = contentWidth(chart);
       const screenHeight = Site.viewportHeight || window.innerHeight;
+      // The most the chart may take so the whole frame (text, toolbar, chips, note) holds on screen:
+      // the screen, less the top bar, a little air, and everything in the frame that isn't the chart.
       const frame = panel.closest(".f1-feature") || panel;
-      const others = frame.offsetHeight - chart.offsetHeight;
+      const others = frame.offsetHeight - svg.getBoundingClientRect().height;   // everything but the drawing
       const navHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-height")) || 64;
       const room = Site.isPhoneWidth() ? screenHeight - CAREER.screenRoom : screenHeight - navHeight - 18 - others;
       if (!shownWidth || (Math.abs(shownWidth - laidOutWidth) < 2 && Math.abs(room - laidOutHeight) < 2)) {
@@ -499,7 +511,7 @@
     // Labels sit at the end of their line; labels that would overlap (close in x, too close in y)
     // are pushed apart, first downward, then back up from the bottom of the plot.
     function placeLabels(labels, shown) {
-      const near = (a, b) => Math.abs(a.x - b.x) < Math.min(150, Math.max(right + 20, 110));
+      const near = (a, b) => Math.abs(a.x - b.x) < Math.min(150, Math.max(right + 20, 110));   // about a label's width
       labels.sort((a, b) => a.y - b.y);
       for (let i = 0; i < labels.length; i++) {
         for (let j = 0; j < i; j++) {
@@ -521,7 +533,8 @@
         const text = svgElement("text", { class: "f1-career-label", x: (label.x + 6).toFixed(1), y: label.y.toFixed(1), "data-slot": label.slot }, labelLayer);
         svgElement("tspan", { class: "f1-career-label-name" }, text).textContent = labelFor(label.driver, shown) + " ";
         svgElement("tspan", { class: "f1-career-label-value" }, text).textContent = number.format(label.value);
-        // A label that would run past the chart's right edge sits to the left of its line's end instead.
+        // A label that would run past the chart's right edge sits to the left of its line's end instead
+        // (on a phone the plot runs nearly to the edge, so there is no label margin there).
         if (label.x + 6 + text.getComputedTextLength() > viewWidth - 2) {
           text.setAttribute("x", (label.x - 6).toFixed(1));
           text.setAttribute("text-anchor", "end");
@@ -720,6 +733,7 @@
         driver.lastSeason === latestSeason && latestSeasonPoints(driver) > 0)),
       clear: () => []
     };
+    // Clear, beside Replay, empties the plot; Replay greys out until someone is added.
     panel.querySelectorAll('button[data-preset="clear"]').forEach((button) => {
       button.addEventListener("click", () => {
         stop();
@@ -907,7 +921,8 @@
     axis = axisSelect.value || axis;
     loadKind();
     layout();
-    // The chart's height follows the screen's, so a window that only gets shorter redraws it too.
+    // The chart's height follows the screen's, so a window that only gets shorter redraws it too. This
+    // runs inside the site's measure pass, before the scroll pauses (order 20) size their frames.
     Site.onMeasure(() => {
       if (layout()) {
         render();

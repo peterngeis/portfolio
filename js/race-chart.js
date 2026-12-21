@@ -5,7 +5,9 @@
  * Data: data/f1-index.js plus data/f1-races-YYYY.js, loaded through js/f1-data.js.
  *
  * Highlighted drivers (the podium to start with) are coloured; the driver buttons toggle
- * them. Dragging along the chart, or its arrow keys, moves to a lap; Replay draws the race
+ * them, as many as you like. Each pick takes the next free colour slot (data-slot, --f1-1 ... --f1-8 in css/f1-viz.css);
+ * past CHART.colours picks, colours repeat (the labels still name every line). Clear highlights
+ * empties the picks. Story buttons (data-story-race) jump to a standout race. Dragging along the chart, or its arrow keys, moves to a lap; Replay draws the race
  * from the start. Hovering a line shows the driver.
  *
  * Shared with f1-viz-demo/js/race-chart.js; keep the two copies in sync.
@@ -33,9 +35,15 @@
     right: 64,            // room for the finishing labels
     sideNarrow: 48,       // left and right room on a phone
     lapsPerSecond: 6,     // replay speed
-    colours: 8,           // distinct highlight colours (--f1-pick-1 ... --f1-pick-8), then they repeat
+    colours: 8,           // distinct highlight colours (--f1-1 ... --f1-8 in css/f1-viz.css), then they repeat
     keyStepShift: 5       // laps per arrow press with Shift
   };
+
+  // The chart frame's width inside its padding (css/f1-viz.css frames it like the painter's chart): what the SVG fills.
+  function contentWidth(element) {
+    const style = getComputedStyle(element);
+    return element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  }
 
   /* ---------- Elements ---------- */
 
@@ -93,8 +101,9 @@
   const x = (lapNumber) => side.left + lapNumber / totalLaps * plotWidth;
   const y = (position) => CHART.top + (position - 1) * rowHeight;
 
-  // Wide screens start can render chart larger than 1000px wide, if the frame then won't fit between the bar and the bottom of the screen, 
-  // the chart is made narrower, down to 1000px.
+  // Wide screens draw the chart larger than 1000 units; if the frame (text, toolbar, drivers, note and chart)
+  // then won't fit between the bar and the bottom of the screen, the chart is made narrower, down to 1000px,
+  // so the frame can hold still like the career counter's.
   function fitFrame() {
     if (Site.isPhoneWidth() || !data) {
       if (chart.style.maxWidth) {
@@ -102,15 +111,17 @@
       }
       return;
     }
-    if (!chart.offsetHeight) {
+    const drawn = svg.getBoundingClientRect().height;
+    if (!drawn) {
       return;
     }
     const frame = panel.closest(".f1-feature") || panel;
     const navHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-height")) || 64;
-    const room = (Site.viewportHeight || window.innerHeight) - navHeight - 18 - (frame.offsetHeight - chart.offsetHeight);
+    const room = (Site.viewportHeight || window.innerHeight) - navHeight - 18 - (frame.offsetHeight - drawn);
     // Drawn height is the viewBox height at 1000 wide or less, and grows with width beyond that.
-    const heightAt1000 = chart.offsetHeight * CHART.width / Math.max(chart.clientWidth, CHART.width);
-    const wanted = Math.max(CHART.width, Math.floor(room * CHART.width / heightAt1000));
+    const heightAt1000 = drawn * CHART.width / Math.max(contentWidth(chart), CHART.width);
+    // The cap applies to the frame, so it adds the frame's padding and border back.
+    const wanted = Math.max(CHART.width, Math.floor(room * CHART.width / heightAt1000)) + (chart.offsetWidth - contentWidth(chart));
     const current = parseFloat(chart.style.maxWidth) || Infinity;
     if (wanted >= panel.clientWidth) {
       if (chart.style.maxWidth) {
@@ -124,7 +135,7 @@
 
   // About one viewBox unit per CSS pixel up to CHART.width, so labels stay readable on a phone.
   function layout() {
-    const shownWidth = chart.clientWidth || CHART.width;
+    const shownWidth = contentWidth(chart) || CHART.width;
     laidOutWidth = shownWidth;
     const isNarrow = shownWidth < CHART.narrow;
     viewWidth = Math.round(clamp(shownWidth, 320, CHART.width));
@@ -601,10 +612,10 @@
     });
   });
 
-  // Redraw at the new width 
+  // Redraw at the new width (keeping the lap and the picks) when the panel changes size.
   if ("ResizeObserver" in window) {
     new ResizeObserver(() => {
-      if (data && Math.abs(chart.clientWidth - laidOutWidth) >= 2) {
+      if (data && Math.abs(contentWidth(chart) - laidOutWidth) >= 2) {
         draw();
         showLap(lap);
       }
