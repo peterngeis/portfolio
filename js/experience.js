@@ -115,7 +115,7 @@
   // Sizes the big year to fit its column on desktop.
   function fitOdometer() {
     odometer.style.fontSize = "";
-    if (Site.viewportWidth <= Site.phoneMaximumWidth) {
+    if (Site.isPhoneWidth()) {
       return;
     }
     odometer.style.fontSize = "100px";

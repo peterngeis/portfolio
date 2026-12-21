@@ -2,7 +2,7 @@
  * builds.css
  * More builds (the tinker time line and the ski winch and go-kart card) and the slide-in side pane that they and
  * "Build details" open.
- * Scripts: js/drawer.js (the side pane), js/tinker-peeks.js (the line's hover previews)
+ * Scripts: js/drawer.js (the side pane), js/tinker-trays.js (the line's hover previews)
  */
 
 /* The build photo above has no black space of its own, so this section supplies the full 2 x gap. */
@@ -29,14 +29,20 @@
 .winch-frame {
   /* The heading's height joins the line's, so the photo still leaves room for both. */
   --heading-room: calc(clamp(40px, 7vw, 112px) * 0.75 + clamp(16px, 2.5vh, 32px));   /* trimmed to cap height */
-  --project-media: clamp(220px, calc(100svh - var(--nav-height) - 56px - var(--line-room) - var(--heading-room)), 600px);
+  /* At most 720px: the winch photo's own height (w_final.webp is 846 x 720), so it never shows blurred. */
+  --project-media: clamp(220px, calc(100svh - var(--nav-height) - 56px - var(--line-room) - var(--heading-room)), 720px);
 }
 
 .winch-frame .section-heading {
   margin: 0 0 clamp(16px, 2.5vh, 32px);
 }
 
+/* The tinker time line wraps at the photo's right edge: the same width as the photo below it
+   (--project-media x --ratio, both set on .winch-frame), and the full width on phones. In a short
+   window the photo shrinks a lot, so the line never narrows below 24em (about 40 characters). */
 .winch-frame .builds-intro {
+  width: min(100%, max(24em, calc(var(--project-media) * var(--ratio))));
+  max-width: none;
   margin-bottom: clamp(20px, 3.5vh, 40px);
 }
 
@@ -65,7 +71,7 @@
 
 /* ---------- Projects: the ski winch card ----------
    The photo on the left at a height that leaves room for the line above (--project-media, set on .winch-frame),
-   its width from its own shape (--ratio on the element, width / height) so nothing is cropped. On the right: a
+   its width from its own shape (--ratio on .winch-frame, width / height) so nothing is cropped. On the right: a
    title, a line, and an action, at the same sizes as the tinker time line. */
 .project {
   display: grid;

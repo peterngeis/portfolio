@@ -48,6 +48,7 @@ window.Site = (function () {
   // The landing screen waits for the web font before it appears, so the name never visibly resizes.
   // On a slow connection it stops waiting after this many milliseconds and uses the fallback font.
   const FONT_WAIT_LIMIT = 2500;
+  const MEASURE_PASSES = 3;   // measure passes per layout, at most (see measureLayout)
 
   const root = document.documentElement;
   const measureSteps = [];
@@ -79,6 +80,12 @@ window.Site = (function () {
 
     // Phone breakpoint, matching css/responsive.css. Modules use this instead of repeating the number.
     phoneMaximumWidth: 760,
+
+    // True for the phone layout: up to and including phoneMaximumWidth, as @media (max-width: 760px) is.
+    // Every script asks this instead of comparing widths itself, so none disagrees with the CSS at 760px.
+    isPhoneWidth() {
+      return Site.viewportWidth <= Site.phoneMaximumWidth;
+    },
 
     // Smoothed scroll position, and how far it moved since the last frame.
     scrollY: window.scrollY,
@@ -181,34 +188,154 @@ window.Site = (function () {
     }
   }
 
-  // A layout pass briefly puts pinned frames back in place, which can make the browser nudge the scroll anchoring
-  //  or clamp it near the bottom of the page. So each pass notes which top-level block of the page
-  // the visitor is in and how far into it, and puts them back exactly there afterward.
+  /* ---------- Layout Pass ----------
+     A layout pass changes the height of everything above so the same scroll position would show something else.
+     The place is noted, inside a scroll pause, inside a scroll scene (the field photos tour, the build photo), and anywhere else.
+     If all else fails, the top-level block of the page and how far into it. */
   const pageBlocks = Array.from(document.querySelectorAll("main > *, body > footer"));
+  const placeScenes = Array.from(document.querySelectorAll("[data-scroll-scene]"));
+  const anchorCandidates = Array.from(document.querySelectorAll(
+    "main h1, main h2, main h3, main p, main li, main figure, main img, main canvas, main button, main fieldset, " +
+    "main .card, body > footer h2, body > footer p"));
+  const PLACE_SETTLE_FRAMES = 3;
+
+  function topLine() {
+    return parseFloat(getComputedStyle(root).getPropertyValue("--nav-height")) || 64;
+  }
+
+  // The element nearest the top of the screen that is a fair stand-in for what is being read: on screen,
+  // shorter than the screen, and not inside a held frame or a scroll scene (those move on their own).
+  function findAnchor() {
+    const line = topLine();
+    const height = window.innerHeight;
+    let best = null;
+    let bestDistance = Infinity;
+    for (const element of anchorCandidates) {
+      const box = element.getBoundingClientRect();
+      if (!box.height || box.bottom <= line || box.top >= height || box.height >= height) {
+        continue;
+      }
+      const distance = Math.abs(box.top - line);
+      if (distance >= bestDistance || element.closest(".scroll-pause.is-pinned > *, [data-scroll-scene], [hidden]")) {
+        continue;
+      }
+      best = { element, top: box.top };
+      bestDistance = distance;
+    }
+    return best;
+  }
 
   function rememberScrollPlace() {
     const scrollTop = window.scrollY;
     if (scrollTop <= 0) {
       return null;
     }
-    let currentBlock = null;
+    // The anchor and the block are noted every time, as fallbacks: a pause can switch off at the new size
+    // (its frame no longer fits the screen).
+    const place = { y: scrollTop, anchor: findAnchor() };
     for (const block of pageBlocks) {
       if (block.getBoundingClientRect().top <= 1) {
-        currentBlock = block;
+        place.block = block;
+        place.offset = -block.getBoundingClientRect().top;
       }
     }
-    return currentBlock ? { block: currentBlock, offset: -currentBlock.getBoundingClientRect().top } : null;
+    for (const name of Object.keys(Site.pauseFrames)) {
+      const frame = Site.pauseFrames[name];
+      if (frame.active && scrollTop >= frame.pinStart && scrollTop <= frame.pinEnd) {
+        place.pause = name;
+        place.fraction = (scrollTop - frame.pinStart) / Math.max(1, frame.pinEnd - frame.pinStart);
+        place.pauseWrapper = Array.from(document.querySelectorAll(".scroll-pause.is-pinned"))
+          .find((wrapper) => wrapper.getAttribute("data-pause") === name) || null;
+        return place;
+      }
+    }
+    for (const scene of placeScenes) {
+      const top = scene.getBoundingClientRect().top + scrollTop;
+      const room = scene.offsetHeight - window.innerHeight;
+      if (room > 0 && scrollTop >= top && scrollTop <= top + room) {
+        place.scene = scene;
+        place.fraction = (scrollTop - top) / room;
+        return place;
+      }
+    }
+    return place;
+  }
+
+  function scrollPlaceGoal(place) {
+    if (place.pause) {
+      const frame = Site.pauseFrames[place.pause];
+      if (frame && frame.active) {
+        return frame.pinStart + place.fraction * (frame.pinEnd - frame.pinStart);
+      }
+      // The pause is off at this size: keep what was being read beside the frame (the anchor, below), or
+      // failing that, show the frame from its top, just under the bar.
+      if (!(place.anchor && place.anchor.element.getClientRects().length)) {
+        const wrapper = place.pauseWrapper || document.querySelector('.scroll-pause[data-pause="' + place.pause + '"]');
+        if (wrapper) {
+          return wrapper.getBoundingClientRect().top + window.scrollY - topLine();
+        }
+      }
+    }
+    if (place.scene) {
+      const top = place.scene.getBoundingClientRect().top + window.scrollY;
+      return top + place.fraction * Math.max(0, place.scene.offsetHeight - window.innerHeight);
+    }
+    if (place.anchor && place.anchor.element.getClientRects().length) {
+      return window.scrollY + place.anchor.element.getBoundingClientRect().top - place.anchor.top;
+    }
+    if (place.block) {
+      return place.block.getBoundingClientRect().top + window.scrollY + place.offset;
+    }
+    return null;
   }
 
   function returnToScrollPlace(place) {
     if (!place) {
       return;
     }
-    const goal = Math.round(place.block.getBoundingClientRect().top + window.scrollY + place.offset);
-    if (Math.abs(window.scrollY - goal) > 1) {
-      window.scrollTo({ top: goal, behavior: "instant" });
+    const goal = scrollPlaceGoal(place);
+    if (goal !== null && Math.abs(window.scrollY - goal) > 1) {
+      window.scrollTo({ top: Math.round(goal), behavior: "instant" });
       Site.scrollY = window.scrollY;
     }
+  }
+
+  // Is the visitor scrolling right now? A scroll within SCROLL_ACTIVE_MS counts, unless it came just after a
+  // resize: the browser moves the scroll itself as it reflows for a new size, and that is not the visitor.
+  const SCROLL_ACTIVE_MS = 250;
+  let lastScrollAt = 0;
+  let lastResizeAt = 0;
+  window.addEventListener("scroll", () => { lastScrollAt = performance.now(); }, { passive: true });
+  function visitorIsScrolling() {
+    return performance.now() - lastScrollAt < SCROLL_ACTIVE_MS && lastScrollAt - lastResizeAt > SCROLL_ACTIVE_MS;
+  }
+
+  // Notes the place once scrolling has stopped for a few frames (and again after every layout pass).
+  let settledPlace = null;
+  let placeScrollY = -1;
+  let stillFrames = 0;
+  function notePlaceWhenStill() {
+    const scrollTop = window.scrollY;
+    if (scrollTop !== placeScrollY) {
+      placeScrollY = scrollTop;
+      stillFrames = 0;
+      return;
+    }
+    stillFrames += 1;
+    if (stillFrames === PLACE_SETTLE_FRAMES) {
+      settledPlace = rememberScrollPlace();
+    }
+  }
+
+  // Where the page's pieces sit: the page height and the top of every scroll pause. A measure pass that
+  // leaves this unchanged has settled.
+  const pauseWrappers = Array.from(document.querySelectorAll(".scroll-pause"));
+  function layoutSignature() {
+    let signature = String(root.scrollHeight);
+    for (const wrapper of pauseWrappers) {
+      signature += "," + Math.round(wrapper.getBoundingClientRect().top + window.scrollY);
+    }
+    return signature;
   }
 
   function measureLayout() {
@@ -217,13 +344,29 @@ window.Site = (function () {
     lastMeasuredWidth = Site.viewportWidth;
     lastMeasuredHeight = Site.viewportHeight;
 
-    const scrollPlace = rememberScrollPlace();
+    // The place noted while the page sat still, unless the visitor is mid-scroll (then, where they are now).
+    const scrollPlace = settledPlace && !visitorIsScrolling() ? settledPlace : rememberScrollPlace();
     root.classList.add("is-measuring");
-    for (const measureStep of measureSteps) {
-      measureStep.run();
+    // A step can change the height of content that an earlier step already measured past (the field
+    // photos size their section from the screen height after the scroll pauses have saved their
+    // positions). So the steps run again until the layout stops moving, at most MEASURE_PASSES times.
+    // A first load used to hide this behind the second pass that the web font triggers; a resize
+    // gets one pass, which left the pauses pinning at the old positions after a height-only resize.
+    let before = layoutSignature();
+    for (let pass = 0; pass < MEASURE_PASSES; pass++) {
+      for (const measureStep of measureSteps) {
+        measureStep.run();
+      }
+      const after = layoutSignature();
+      if (after === before) {
+        break;
+      }
+      before = after;
     }
     root.classList.remove("is-measuring");
     returnToScrollPlace(scrollPlace);
+    settledPlace = rememberScrollPlace();
+    placeScrollY = window.scrollY;
 
     runEveryFrameFunctionOnce();
   }
@@ -450,6 +593,7 @@ window.Site = (function () {
   // Phones resize while the address bar slides in and out. Layout only uses the width and the small
   // viewport height, so a resize is ignored instead of redoing every measurement mid-scroll.
   function handleResize() {
+    lastResizeAt = performance.now();
     if (window.innerWidth === lastMeasuredWidth && readViewportHeight() === lastMeasuredHeight) {
       return;
     }
@@ -475,6 +619,7 @@ window.Site = (function () {
     for (const frameStep of frameSteps) {
       frameStep(now, framesElapsed);
     }
+    notePlaceWhenStill();
     requestAnimationFrame(animationLoop);
   }
 
