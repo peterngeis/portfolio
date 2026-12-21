@@ -604,7 +604,7 @@
                 <ul class="f1-strip" aria-label="Outliers worth a look">
                   <li><button type="button" class="f1-story" data-story-kind="drivers" data-story-metric="wins" data-story-axis="career" data-story-ids="13,24,347,831,703,795">Fangio won 24 of his 58 starts</button></li>
                   <li><button type="button" class="f1-story" data-story-kind="drivers" data-story-metric="wins" data-story-axis="year" data-story-ids="831,795,703,798">Verstappen’s 19 wins in 2023</button></li>
-                  <li><button type="button" class="f1-story" data-story-kind="drivers" data-story-metric="podiums" data-story-axis="career" data-story-ids="807,758,840,622">Hülkenberg: 272 starts, no win</button></li>
+                  <li><button type="button" class="f1-story" data-story-kind="drivers" data-story-metric="podiums" data-story-axis="career" data-story-ids="807,758,840,622">Hülkenberg: 272 starts, no wins, 1 podium</button></li>
                   <li><button type="button" class="f1-story" data-story-kind="constructors" data-story-metric="wins" data-story-axis="career" data-story-ids="48,191,6,104">Mercedes wins 40% of its races</button></li>
                   <li><button type="button" class="f1-story" data-story-kind="constructors" data-story-metric="titles" data-story-axis="year" data-story-ids="6,104,48,141,58,191">Ferrari’s 16 titles</button></li>
                 </ul>
@@ -615,28 +615,32 @@
                   <input type="radio" name="career-kind" id="career-kind-drivers" value="drivers" checked><label for="career-kind-drivers">Drivers</label>
                   <input type="radio" name="career-kind" id="career-kind-constructors" value="constructors"><label for="career-kind-constructors">Constructors</label>
                 </fieldset>
-                <select data-part="metric" data-pill-menu aria-label="Count">
-                  <option value="titles">Championships</option>
-                  <option value="wins" selected>Wins</option>
-                  <option value="podiums">Podiums</option>
-                  <option value="rescored">Points, today’s system</option>
-                </select>
-                <select data-part="axis" data-pill-menu aria-label="Horizontal axis">
-                  <option value="year" selected>By season</option>
-                  <option value="career" data-part="axis-career">By races started</option>
-                </select>
-                <select data-part="preset" data-pill-menu aria-label="Who to show">
-                  <option value="top10" selected>Top 10</option>
-                  <option value="top25">Top 25</option>
-                  <option value="grid">Latest grid</option>
-                  <option value="custom" hidden disabled>Your picks</option>
-                  <option value="none" hidden disabled>Nobody</option>
-                </select>
-                <label class="f1-search"><span class="visually-hidden" data-part="add-label">Add a driver</span>
-                  <input class="f1-career-search" data-part="search" list="f1-career-names" placeholder="Add a driver" autocomplete="off">
-                </label>
-                <datalist id="f1-career-names" data-part="names"></datalist>
-                <button type="button" class="pill" data-preset="clear">Clear</button>
+                <div class="f1-menus">
+                  <select data-part="metric" data-pill-menu aria-label="Count">
+                    <option value="titles">Championships</option>
+                    <option value="wins" selected>Wins</option>
+                    <option value="podiums">Podiums</option>
+                    <option value="rescored">Points, today’s system</option>
+                  </select>
+                  <select data-part="axis" data-pill-menu aria-label="Horizontal axis">
+                    <option value="year" selected>By season</option>
+                    <option value="career" data-part="axis-career">By races started</option>
+                  </select>
+                  <select data-part="preset" data-pill-menu aria-label="Who to show">
+                    <option value="top10" selected>Top 10</option>
+                    <option value="top25">Top 25</option>
+                    <option value="grid">Latest grid</option>
+                    <option value="custom" hidden disabled>Your picks</option>
+                    <option value="none" hidden disabled>Nobody</option>
+                  </select>
+                </div>
+                <div class="f1-find">
+                  <label class="f1-search"><span class="visually-hidden" data-part="add-label">Add a driver</span>
+                    <input class="f1-career-search" data-part="search" list="f1-career-names" placeholder="Add a driver" autocomplete="off">
+                  </label>
+                  <datalist id="f1-career-names" data-part="names"></datalist>
+                  <button type="button" class="pill" data-preset="clear">Clear</button>
+                </div>
                 <button type="button" class="pill" data-part="play">Replay</button>
               </div>
               <p class="f1-readout" data-part="readout" aria-live="off"></p>
@@ -655,7 +659,6 @@
           <article class="f1-feature" id="class-demo-f1-races" aria-labelledby="class-demo-f1-races-heading">
             <section class="f1-race f1-panel" id="f1-race-panel" data-race="4264" hidden>
               <h3 id="class-demo-f1-races-heading">Every Grand Prix since 1996, lap by lap</h3>
-              <p class="f1-lede">Each line is one car’s position after every lap, from its grid slot to the flag. Most races settle down after the first stops; these didn’t.</p>
               <div class="f1-stories">
                 <ul class="f1-strip" aria-label="Outliers worth a look">
                   <li><button type="button" class="f1-story" data-story-race="2787" data-story-picks="BUT">2011 Canada: Button falls to 21st, then wins</button></li>
