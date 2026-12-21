@@ -235,6 +235,17 @@ section[tabindex="-1"]:focus {
   border-color: var(--accent);
 }
 
+/* A pill with nothing to do is greyed out and stays outlined, hover included (the glance filter's Reset to
+   defaults and the F1 counter's Replay with nobody selected). */
+.pill:disabled,
+.pill:disabled:hover {
+  opacity: 0.35;
+  cursor: default;
+  background: transparent;
+  color: inherit;
+  border-color: currentColor;
+}
+
 .pill .play-icon {
   width: 0;
   height: 0;

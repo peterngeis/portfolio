@@ -70,7 +70,7 @@
 
   function updateNav() {
     let isSolid = false;
-    if (Site.viewportWidth <= Site.phoneMaximumWidth) {
+    if (Site.isPhoneWidth()) {
       for (const zone of solidZones) {
         const zoneBox = zone.getBoundingClientRect();
         if (zoneBox.top <= navHeight && zoneBox.bottom > navHeight) {

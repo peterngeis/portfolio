@@ -23,14 +23,17 @@
   /* ---------- Settings you can tweak ---------- */
 
   const CHART = {
-    width: 1000,          // the SVG's viewBox width; it scales to the panel
+    width: 1000,          // the widest viewBox; narrower panels get about one unit per CSS pixel
+    narrow: 600,          // below this many CSS pixels wide, the phone layout
     rowHeight: 18,        // vertical space per position
+    rowHeightNarrow: 15,
     top: 26,              // room for the safety-car labels
     bottom: 30,           // room for the lap axis
     left: 64,             // room for the grid labels
     right: 64,            // room for the finishing labels
+    sideNarrow: 48,       // left and right room on a phone
     lapsPerSecond: 6,     // replay speed
-    maxHighlights: 4,     // colours available (--f1-pick-1 ... --f1-pick-4)
+    colours: 8,           // distinct highlight colours (--f1-pick-1 ... --f1-pick-8), then they repeat
     keyStepShift: 5       // laps per arrow press with Shift
   };
 
@@ -44,6 +47,8 @@
   const chart = document.getElementById("f1-race-chart");
   const driverList = document.getElementById("f1-race-drivers");
   const note = document.getElementById("f1-race-note");
+  const storyButtons = Array.from(panel.querySelectorAll("[data-story-race]"));
+  const clearButton = document.getElementById("f1-race-clear");
 
   function svgElement(name, attributes, parent) {
     const element = document.createElementNS(SVG_NS, name);
@@ -81,8 +86,51 @@
   let requestToken = 0;    // ignores a season that finishes loading after another was picked
 
   let plotWidth = 1;
-  const x = (lapNumber) => CHART.left + lapNumber / totalLaps * plotWidth;
-  const y = (position) => CHART.top + (position - 1) * CHART.rowHeight;
+  let viewWidth = CHART.width;
+  let side = { left: CHART.left, right: CHART.right };
+  let rowHeight = CHART.rowHeight;
+  let laidOutWidth = 0;
+  const x = (lapNumber) => side.left + lapNumber / totalLaps * plotWidth;
+  const y = (position) => CHART.top + (position - 1) * rowHeight;
+
+  // Wide screens start can render chart larger than 1000px wide, if the frame then won't fit between the bar and the bottom of the screen, 
+  // the chart is made narrower, down to 1000px.
+  function fitFrame() {
+    if (Site.isPhoneWidth() || !data) {
+      if (chart.style.maxWidth) {
+        chart.style.maxWidth = "";
+      }
+      return;
+    }
+    if (!chart.offsetHeight) {
+      return;
+    }
+    const frame = panel.closest(".f1-feature") || panel;
+    const navHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-height")) || 64;
+    const room = (Site.viewportHeight || window.innerHeight) - navHeight - 18 - (frame.offsetHeight - chart.offsetHeight);
+    // Drawn height is the viewBox height at 1000 wide or less, and grows with width beyond that.
+    const heightAt1000 = chart.offsetHeight * CHART.width / Math.max(chart.clientWidth, CHART.width);
+    const wanted = Math.max(CHART.width, Math.floor(room * CHART.width / heightAt1000));
+    const current = parseFloat(chart.style.maxWidth) || Infinity;
+    if (wanted >= panel.clientWidth) {
+      if (chart.style.maxWidth) {
+        chart.style.maxWidth = "";
+      }
+    } else if (Math.abs(wanted - current) > 3) {
+      chart.style.maxWidth = wanted + "px";
+    }
+  }
+  Site.onMeasure(fitFrame, 15);
+
+  // About one viewBox unit per CSS pixel up to CHART.width, so labels stay readable on a phone.
+  function layout() {
+    const shownWidth = chart.clientWidth || CHART.width;
+    laidOutWidth = shownWidth;
+    const isNarrow = shownWidth < CHART.narrow;
+    viewWidth = Math.round(clamp(shownWidth, 320, CHART.width));
+    side = isNarrow ? { left: CHART.sideNarrow, right: CHART.sideNarrow } : { left: CHART.left, right: CHART.right };
+    rowHeight = isNarrow ? CHART.rowHeightNarrow : CHART.rowHeight;
+  }
 
   /* ---------- Pickers ---------- */
 
@@ -100,7 +148,8 @@
     });
   }
 
-  function showRace(raceId) {
+  function showRace(raceId, options) {
+    const { pickCodes = [], autoplay = false } = options || {};
     const entry = F1.index.find((candidate) => candidate.id === raceId);
     if (!entry) {
       return;
@@ -128,10 +177,20 @@
       totalLaps = Math.max(1, entry.laps);
       lap = totalLaps;                      // the finished race; Replay draws it from the start
       picks = podium();
+      pickCodes.forEach((code) => {          // a story's driver joins the podium, coloured first
+        const index = data.cars.findIndex((car) => car[0] === code);
+        if (index >= 0 && !picks.includes(index)) {
+          picks.unshift(index);
+        }
+      });
       draw();
       fillDrivers();
       showLap(lap);
+      playButton.textContent = "Replay";
       writeNote();
+      if (autoplay && Site.motionEnabled && !Site.animationsPaused) {
+        play();
+      }
     }, (error) => {
       chart.removeAttribute("aria-busy");
       note.textContent = error.message;
@@ -166,17 +225,18 @@
     positions.forEach((laps) => laps.forEach((position) => { rows = Math.max(rows, position || 0); }));
     cars.forEach((car) => { rows = Math.max(rows, car[4] || 0); });
 
-    const height = CHART.top + (rows - 1) * CHART.rowHeight + CHART.bottom;
-    plotWidth = CHART.width - CHART.left - CHART.right;
-    svg.setAttribute("viewBox", "0 0 " + CHART.width + " " + height);
-    const plotBottom = y(rows) + CHART.rowHeight / 2;
-    plotArea.setAttribute("x", CHART.left);
-    plotArea.setAttribute("y", CHART.top - CHART.rowHeight / 2);
+    layout();
+    const height = CHART.top + (rows - 1) * rowHeight + CHART.bottom;
+    plotWidth = viewWidth - side.left - side.right;
+    svg.setAttribute("viewBox", "0 0 " + viewWidth + " " + height);
+    const plotBottom = y(rows) + rowHeight / 2;
+    plotArea.setAttribute("x", side.left);
+    plotArea.setAttribute("y", CHART.top - rowHeight / 2);
     plotArea.setAttribute("width", plotWidth);
-    plotArea.setAttribute("height", plotBottom - (CHART.top - CHART.rowHeight / 2));
+    plotArea.setAttribute("height", plotBottom - (CHART.top - rowHeight / 2));
     clipRect.setAttribute("y", "0");
     clipRect.setAttribute("height", String(height));
-    playhead.setAttribute("y1", String(CHART.top - CHART.rowHeight / 2));
+    playhead.setAttribute("y1", String(CHART.top - rowHeight / 2));
     playhead.setAttribute("y2", String(plotBottom));
 
     drawNeutralLaps(plotBottom);
@@ -227,7 +287,7 @@
     endLabels = cars.map(() => null);
     cars.forEach((car, index) => {
       if (car[4] > 0) {
-        const label = svgElement("text", { class: "f1-race-label is-start", x: CHART.left - 8, y: y(car[4]), "data-car": String(index) }, labelLayer);
+        const label = svgElement("text", { class: "f1-race-label is-start", x: side.left - 8, y: y(car[4]), "data-car": String(index) }, labelLayer);
         label.textContent = car[0] + " " + car[4];
       }
       const laps = positions[index];
@@ -238,6 +298,7 @@
       }
     });
     applyPicks();
+    fitFrame();
   }
 
   // Shaded bands for laps under red flag, safety car or VSC (worst status wins), labelled once per run.
@@ -250,9 +311,9 @@
       }
       const left = x(run.from - 1);
       const width = Math.max(1, x(run.to) - left);
-      svgElement("rect", { class: "f1-race-band is-" + kinds[run.kind][0], x: left.toFixed(1), y: CHART.top - CHART.rowHeight / 2,
-        width: width.toFixed(1), height: (plotBottom - CHART.top + CHART.rowHeight / 2).toFixed(1) }, bandLayer);
-      const text = svgElement("text", { class: "f1-race-band-label", x: (left + width / 2).toFixed(1), y: CHART.top - CHART.rowHeight / 2 - 4 }, bandLayer);
+      svgElement("rect", { class: "f1-race-band is-" + kinds[run.kind][0], x: left.toFixed(1), y: CHART.top - rowHeight / 2,
+        width: width.toFixed(1), height: (plotBottom - CHART.top + rowHeight / 2).toFixed(1) }, bandLayer);
+      const text = svgElement("text", { class: "f1-race-band-label", x: (left + width / 2).toFixed(1), y: CHART.top - rowHeight / 2 - 4 }, bandLayer);
       text.textContent = kinds[run.kind][1];
       run = null;
     };
@@ -269,9 +330,10 @@
   }
 
   function drawAxis(plotBottom) {
-    const step = totalLaps > 60 ? 10 : 5;
+    const roomy = plotWidth / totalLaps * 5 >= 24;        // tick labels need about 24 units apart
+    const step = totalLaps > 60 || !roomy ? 10 : 5;
     for (let mark = 0; mark <= totalLaps; mark += step) {
-      svgElement("line", { class: "f1-race-gridline", x1: x(mark), x2: x(mark), y1: CHART.top - CHART.rowHeight / 2, y2: plotBottom }, axisLayer);
+      svgElement("line", { class: "f1-race-gridline", x1: x(mark), x2: x(mark), y1: CHART.top - rowHeight / 2, y2: plotBottom }, axisLayer);
       const label = svgElement("text", { class: "f1-race-tick", x: x(mark), y: plotBottom + 16 }, axisLayer);
       label.textContent = mark === 0 ? "Grid" : String(mark);
     }
@@ -315,15 +377,13 @@
       picks.splice(at, 1);
     } else {
       picks.push(index);
-      if (picks.length > CHART.maxHighlights) {
-        picks.shift();                   // the oldest pick makes room
-      }
     }
     applyPicks();
     showLap(lap);
   }
 
-  // Each pick keeps a colour slot that isn't already taken.
+  // Each pick keeps a colour slot that isn't already taken; once all are taken, colours repeat
+  // in pick order.
   function applyPicks() {
     const slots = {};
     const used = new Set();
@@ -334,9 +394,9 @@
         used.add(previous);
       }
     });
-    picks.forEach((index) => {
+    picks.forEach((index, order) => {
       if (slots[index] === undefined) {
-        for (let slot = 0; slot < CHART.maxHighlights; slot++) {
+        for (let slot = 0; slot < CHART.colours; slot++) {
           if (!used.has(String(slot))) {
             slots[index] = String(slot);
             used.add(String(slot));
@@ -344,8 +404,14 @@
           }
         }
       }
+      if (slots[index] === undefined) {
+        slots[index] = String(order % CHART.colours);
+      }
     });
     svg.classList.toggle("has-picks", picks.length > 0);
+    if (clearButton) {
+      clearButton.hidden = picks.length === 0;
+    }
     svg.querySelectorAll("[data-car]").forEach((element) => {
       const index = Number(element.dataset.car);
       const slot = slots[index];
@@ -398,7 +464,7 @@
       return;
     }
     lap = clamp(requested, 0, totalLaps);
-    const reveal = x(lap) + (lap >= totalLaps ? CHART.right : 0);
+    const reveal = x(lap) + (lap >= totalLaps ? side.right : 0);
     clipRect.setAttribute("width", Math.max(0, reveal).toFixed(1));
     playhead.setAttribute("x1", x(lap).toFixed(1));
     playhead.setAttribute("x2", x(lap).toFixed(1));
@@ -501,13 +567,49 @@
 
   /* ---------- Start ---------- */
 
+  function clearStory() {
+    storyButtons.forEach((button) => button.setAttribute("aria-pressed", "false"));
+  }
+
   seasonSelect.addEventListener("change", () => {
     const races = F1.racesIn(Number(seasonSelect.value));
+    clearStory();
     if (races.length) {
       showRace(races[races.length - 1].id);
     }
   });
-  raceSelect.addEventListener("change", () => showRace(Number(raceSelect.value)));
+  raceSelect.addEventListener("change", () => {
+    clearStory();
+    showRace(Number(raceSelect.value));
+  });
+
+  if (clearButton) {
+    clearButton.addEventListener("click", () => {
+      picks = [];
+      applyPicks();
+      showLap(lap);
+    });
+  }
+
+  storyButtons.forEach((button) => {
+    button.setAttribute("aria-pressed", "false");
+    button.addEventListener("click", () => {
+      clearStory();
+      button.setAttribute("aria-pressed", "true");
+      const pickCodes = (button.dataset.storyPicks || "").split(",").filter(Boolean);
+      showRace(Number(button.dataset.storyRace), { pickCodes, autoplay: true });
+    });
+  });
+
+  // Redraw at the new width 
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(() => {
+      if (data && Math.abs(chart.clientWidth - laidOutWidth) >= 2) {
+        draw();
+        showLap(lap);
+      }
+    }).observe(chart);
+  }
 
   fillSeasons();
   const preferred = Number(panel.dataset.race);            // data-race="4264" picks the opening race

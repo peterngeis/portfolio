@@ -74,7 +74,7 @@
   function updateBuildPhoto() {
     const progress = clamp((Site.scrollY - buildPhotoTop) / pinnedDistance, 0, 1);
     const zoomProgress = easeOut(clamp(progress / ZOOM.finishAt, 0, 1));
-    const startFrameWidth = Site.viewportWidth < Site.phoneMaximumWidth ? ZOOM.startWidthPhone : ZOOM.startWidth;
+    const startFrameWidth = Site.isPhoneWidth() ? ZOOM.startWidthPhone : ZOOM.startWidth;
     const frameScaleX = 1 - (1 - zoomProgress) * (1 - startFrameWidth);
     const frameScaleY = 1 - (1 - zoomProgress) * (1 - ZOOM.startHeight);
     const photoScale = 1 + (ZOOM.startZoom - 1) * (1 - zoomProgress);

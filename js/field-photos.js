@@ -227,7 +227,7 @@
     areaWidth = mapArea.clientWidth;
     areaHeight = mapArea.clientHeight;
     areaTop = mapArea.offsetTop;
-    isPhone = Site.viewportWidth < Site.phoneMaximumWidth;
+    isPhone = Site.isPhoneWidth();
     zoomIn = isPhone ? TOUR.zoomPhone : TOUR.zoom;
 
     // The whole map fits the area with a margin; the bottom margin leaves room for the progress line.

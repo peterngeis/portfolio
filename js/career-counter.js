@@ -1,8 +1,7 @@
 /*
  * career-counter.js
  * Q9 / Q10: the career counters. Championships, wins, podiums or points (today's system) accumulate race by race
- * since 1950, for drivers (data/f1-careers.js) or constructors (data/f1-constructors.js), against
- * the calendar or against races started. One panel holds both kinds on the same plot; a pill
+ * since 1950. One panel holds both kinds on the same plot; a pill
  * toggle switches between them. One script runs every panel on the page:
  *   <section class="f1-career f1-counter" data-kind="drivers">
  * with its controls marked by data-part (see f1-viz-demo.html).
@@ -12,6 +11,10 @@
  * as a thin grey line, fainter still once the selection is large. The vertical axis follows
  * the leader at the playhead, so a replay shows totals outgrowing earlier eras.
  * Dragging along the chart, or its arrow keys, moves the playhead; Replay runs it from the start.
+ *
+ * The axis and the preset are <select>s, so the toolbar wraps to two short rows on a phone.
+ * The chart's viewBox follows the panel's width, so text stays readable on a phone,
+ * and its height is capped by the screen. 
  */
 (function (Site) {
   "use strict";
@@ -27,7 +30,11 @@
     width: 1000,               // the SVG's viewBox width; it scales to the panel
     height: 470,
     margin: { top: 14, right: 132, bottom: 36, left: 58 },
-    maxLeaders: 10,            // coloured and labelled drivers (--f1-series-1 ... -10)
+    marginNarrow: { top: 12, right: 12, bottom: 34, left: 40 },
+    narrow: 600,               // below this many CSS pixels wide, the phone layout
+    narrowAspect: 1.05,        // phone chart height, as a share of its width
+    screenRoom: 300,           // the chart never grows taller than the screen minus this
+    maxLeaders: 10,            // coloured and labelled drivers (slots 0-9 in css/f1-viz.css)
     labelGap: 15,              // minimum vertical space between labels
     crowded: 20,               // above this many drivers the grey lines fade further
     maxSelected: 80,
@@ -107,8 +114,10 @@
     const nameList = part("names");
     const chipList = part("chips");
     const note = part("note");
-    const metricInputs = Array.from(panel.querySelectorAll('input[data-part="metric"]'));
-    const axisInputs = Array.from(panel.querySelectorAll('input[data-part="axis"]'));
+    const metricSelect = part("metric");
+    const axisSelect = part("axis");
+    const presetSelect = part("preset");
+    const storyButtons = Array.from(panel.querySelectorAll("[data-story-ids]"));
     const kindInputs = Array.from(panel.querySelectorAll('input[name="career-kind"]'));
     const axisCareerLabel = part("axis-career");
     const addLabel = part("add-label");
@@ -123,16 +132,59 @@
       return element;
     }
 
-    const { top, right, bottom, left } = CAREER.margin;
-    const plotWidth = CAREER.width - left - right;
-    const plotHeight = CAREER.height - top - bottom;
-    const svg = svgElement("svg", { class: "f1-career-svg", viewBox: "0 0 " + CAREER.width + " " + CAREER.height, "aria-hidden": "true", focusable: "false" }, chart);
+    // Layout in viewBox units, set by layout() from the chart's width on screen.
+    let { top, right, bottom, left } = CAREER.margin;
+    let viewWidth = CAREER.width;
+    let viewHeight = CAREER.height;
+    let plotWidth = viewWidth - left - right;
+    let plotHeight = viewHeight - top - bottom;
+    let laidOutWidth = 0;
+    let laidOutHeight = 0;
+    const svg = svgElement("svg", { class: "f1-career-svg", viewBox: "0 0 " + viewWidth + " " + viewHeight, "aria-hidden": "true", focusable: "false" }, chart);
     const plotArea = svgElement("rect", { class: "f1-career-plot", x: left, y: top, width: plotWidth, height: plotHeight }, svg);
     const axisLayer = svgElement("g", { class: "f1-career-axis" }, svg);
     const mutedLayer = svgElement("g", { class: "f1-career-muted" }, svg);
     const leadLayer = svgElement("g", { class: "f1-career-leads" }, svg);
     const labelLayer = svgElement("g", { class: "f1-career-labels" }, svg);
     const cursorLine = svgElement("line", { class: "f1-career-cursor", y1: top, y2: top + plotHeight }, svg);
+
+    // One viewBox unit is about one CSS pixel up to CAREER.width.
+    function layout() {
+      const shownWidth = chart.clientWidth;
+      const screenHeight = Site.viewportHeight || window.innerHeight;
+      const frame = panel.closest(".f1-feature") || panel;
+      const others = frame.offsetHeight - chart.offsetHeight;
+      const navHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-height")) || 64;
+      const room = Site.isPhoneWidth() ? screenHeight - CAREER.screenRoom : screenHeight - navHeight - 18 - others;
+      if (!shownWidth || (Math.abs(shownWidth - laidOutWidth) < 2 && Math.abs(room - laidOutHeight) < 2)) {
+        return false;
+      }
+      laidOutWidth = shownWidth;
+      laidOutHeight = room;
+      const isNarrow = shownWidth < CAREER.narrow;
+      ({ top, right, bottom, left } = isNarrow ? CAREER.marginNarrow : CAREER.margin);
+      viewWidth = Math.round(clamp(shownWidth, 320, CAREER.width));
+      const scale = shownWidth / viewWidth;
+      const wanted = shownWidth * (isNarrow ? CAREER.narrowAspect : CAREER.height / CAREER.width);
+      const screen = room;
+      viewHeight = Math.round(Math.min(wanted, Math.max(260, screen)) / scale);
+      plotWidth = viewWidth - left - right;
+      plotHeight = viewHeight - top - bottom;
+      svg.setAttribute("viewBox", "0 0 " + viewWidth + " " + viewHeight);
+      plotArea.setAttribute("x", left);
+      plotArea.setAttribute("y", top);
+      plotArea.setAttribute("width", plotWidth);
+      plotArea.setAttribute("height", plotHeight);
+      cursorLine.setAttribute("y1", top);
+      cursorLine.setAttribute("y2", top + plotHeight);
+      return true;
+    }
+
+    // How many leaders get a colour: the palette's --f1-leaders, capped at CAREER.maxLeaders.
+    function leaderCount() {
+      const fromCss = parseInt(getComputedStyle(panel).getPropertyValue("--f1-leaders"), 10);
+      return fromCss > 0 ? Math.min(fromCss, CAREER.maxLeaders) : CAREER.maxLeaders;
+    }
 
     /* ---------- Data ---------- */
 
@@ -175,9 +227,10 @@
         nameList.appendChild(option);
       });
       byLabel = new Map(drivers.map((driver) => [driver.name + " (" + driver.firstSeason + "–" + driver.lastSeason + ")", driver.id]));
-      note.textContent = kind.note;
+      writeNote(false);
       axisCareerLabel.textContent = kind.axisCareer;
       addLabel.textContent = kind.addLabel;
+      search.placeholder = kind.addLabel;
     }
 
     // Move the plot to the other kind. The selection cannot carry over, so the top 10 load fresh.
@@ -194,6 +247,7 @@
       slots.clear();
       homeSlots.clear();
       setSelection(presets.top10());
+      presetSelect.value = "top10";
     }
 
     // How many of an entity's starts came at or before a race (binary search on its race indexes).
@@ -339,12 +393,20 @@
       const ranked = shown.map((driver) => ({ driver, value: valueAt(driver, at) }))
         .sort((a, b) => b.value - a.value || a.driver.name.localeCompare(b.driver.name));
       const room = Math.floor(plotHeight / CAREER.labelGap);
-      const leaders = ranked.filter((entry) => entry.value > 0).slice(0, Math.min(CAREER.maxLeaders, room));
+      const leaders = ranked.filter((entry) => entry.value > 0).slice(0, Math.min(leaderCount(), room));
       assignSlots(leaders.map((entry) => entry.driver.id));
       targetMax = Math.max(1, (ranked.length ? ranked[0].value : 1) * CAREER.headroom);
       if (!isPlaying || !motionEnabled) {
         shownMax = targetMax;
       }
+
+      // Nothing to replay with nobody shown: Replay greys out (the site's disabled pill), and the note
+      // under the chart says how to bring it back.
+      if (shown.length === 0 && isPlaying) {
+        stop();
+      }
+      playButton.disabled = shown.length === 0;
+      writeNote(shown.length === 0);
 
       [axisLayer, mutedLayer, leadLayer, labelLayer].forEach(clear);
       drawAxes(x0, x1, sx);
@@ -412,14 +474,19 @@
         svgElement("text", { class: "f1-career-tick is-y", x: left - 8, y }, axisLayer).textContent = number.format(value);
       });
       // Horizontal: decades (or five-year steps) on the calendar; races started otherwise.
+      // Ticks sit at least about 48 units apart, so labels never run together on a phone.
       const span = x1 - x0;
-      const xStep = axis === "year" ? (span > 40 ? 10 : 5) : niceStep(span / 8);
+      const tickRoom = Math.max(3, Math.floor(plotWidth / 48));
+      let xStep = axis === "year" ? (span > 40 ? 10 : 5) : niceStep(span / Math.min(8, tickRoom));
+      while (span / xStep > tickRoom) {
+        xStep *= 2;
+      }
       for (let value = Math.ceil(x0 / xStep) * xStep; value <= x1; value += xStep) {
         const x = sx(value).toFixed(1);
         svgElement("line", { class: "f1-career-gridline", x1: x, x2: x, y1: top, y2: top + plotHeight }, axisLayer);
         svgElement("text", { class: "f1-career-tick is-x", x, y: top + plotHeight + 18 }, axisLayer).textContent = String(value);
       }
-      svgElement("text", { class: "f1-career-axis-label", x: left + plotWidth / 2, y: CAREER.height - 2 }, axisLayer)
+      svgElement("text", { class: "f1-career-axis-label", x: left + plotWidth / 2, y: viewHeight - 2 }, axisLayer)
         .textContent = axis === "year" ? "Season" : kind.started;
     }
 
@@ -432,7 +499,7 @@
     // Labels sit at the end of their line; labels that would overlap (close in x, too close in y)
     // are pushed apart, first downward, then back up from the bottom of the plot.
     function placeLabels(labels, shown) {
-      const near = (a, b) => Math.abs(a.x - b.x) < 150;
+      const near = (a, b) => Math.abs(a.x - b.x) < Math.min(150, Math.max(right + 20, 110));
       labels.sort((a, b) => a.y - b.y);
       for (let i = 0; i < labels.length; i++) {
         for (let j = 0; j < i; j++) {
@@ -454,6 +521,11 @@
         const text = svgElement("text", { class: "f1-career-label", x: (label.x + 6).toFixed(1), y: label.y.toFixed(1), "data-slot": label.slot }, labelLayer);
         svgElement("tspan", { class: "f1-career-label-name" }, text).textContent = labelFor(label.driver, shown) + " ";
         svgElement("tspan", { class: "f1-career-label-value" }, text).textContent = number.format(label.value);
+        // A label that would run past the chart's right edge sits to the left of its line's end instead.
+        if (label.x + 6 + text.getComputedTextLength() > viewWidth - 2) {
+          text.setAttribute("x", (label.x - 6).toFixed(1));
+          text.setAttribute("text-anchor", "end");
+        }
       });
     }
 
@@ -480,7 +552,7 @@
           // a free colour, preferring ones that aren't another selected driver's home colour
           const homeColours = new Set(homeSlots.values());
           for (let pass = 0; pass < 2 && slot === null; pass++) {
-            for (let candidate = 0; candidate < CAREER.maxLeaders; candidate++) {
+            for (let candidate = 0; candidate < leaderCount(); candidate++) {
               const key = String(candidate);
               if (!used.has(key) && (pass === 1 || !homeColours.has(key) || !homeOwnerLeads(key, keep))) {
                 slot = key;
@@ -527,7 +599,7 @@
       const order = selection.slice().sort((a, b) => finalTotal(byId.get(b)) - finalTotal(byId.get(a)));
       homeSlots.clear();
       slots.clear();
-      order.slice(0, CAREER.maxLeaders).forEach((id, index) => homeSlots.set(id, String(index)));
+      order.slice(0, leaderCount()).forEach((id, index) => homeSlots.set(id, String(index)));
       order.forEach((id) => {
           const driver = byId.get(id);
           const item = document.createElement("li");
@@ -590,6 +662,8 @@
         }
         selection.push(id);
       }
+      presetSelect.value = "custom";
+      clearStory();
       buildChips();
       render();
     }
@@ -601,6 +675,7 @@
       }
       hidden.delete(id);
       slots.delete(id);
+      presetSelect.value = "custom";
       buildChips();
       render();
     }
@@ -613,6 +688,18 @@
       cursor = Infinity;
       buildChips();
       render();
+    }
+
+    // The note under the chart: what the counts mean, or, while Replay is greyed out, how to turn it back on.
+    function writeNote(isEmpty) {
+      const who = kindName === "constructors" ? "constructor" : "driver";
+      if (!isEmpty) {
+        note.textContent = kind.note;
+      } else if (selection.length) {
+        note.textContent = "Replay is off while every selected " + who + " is hidden: tap a name below the chart to show it again.";
+      } else {
+        note.textContent = "Replay is off until a " + who + " is added: type a name in “Add a " + who + "”, or choose Top 10 or Top 25.";
+      }
     }
 
     /* ---------- Presets and search ---------- */
@@ -633,11 +720,22 @@
         driver.lastSeason === latestSeason && latestSeasonPoints(driver) > 0)),
       clear: () => []
     };
-    panel.querySelectorAll("[data-preset]").forEach((button) => {
+    panel.querySelectorAll('button[data-preset="clear"]').forEach((button) => {
       button.addEventListener("click", () => {
         stop();
-        setSelection(presets[button.dataset.preset]());
+        clearStory();
+        setSelection([]);
+        presetSelect.value = "none";
       });
+    });
+
+    presetSelect.addEventListener("change", () => {
+      if (!presets[presetSelect.value]) {
+        return;
+      }
+      stop();
+      clearStory();
+      setSelection(presets[presetSelect.value]());
     });
 
     // The search box offers every entity of the active kind; picking one (or pressing Enter on an
@@ -664,28 +762,70 @@
 
     /* ---------- Metric, axis and scale ---------- */
 
-    metricInputs.forEach((input) => input.addEventListener("change", () => {
-      metric = input.value;
+    metricSelect.addEventListener("change", () => {
+      metric = metricSelect.value;
+      clearStory();
       buildChips();
       render();
-    }));
-    axisInputs.forEach((input) => input.addEventListener("change", () => {
-      axis = input.value;
+    });
+    axisSelect.addEventListener("change", () => {
+      axis = axisSelect.value;
+      clearStory();
       stop();
       cursor = Infinity;
       render();
-    }));
+    });
 
     // The pill toggle moves the same plot between drivers and constructors.
     kindInputs.forEach((input) => input.addEventListener("change", () => {
       if (input.checked) {
+        clearStory();
         switchKind(input.value);
       }
     }));
 
+    /* ---------- Stories: ready-made comparisons ---------- */
+
+    function clearStory() {
+      storyButtons.forEach((button) => button.setAttribute("aria-pressed", "false"));
+    }
+
+    // A story sets the kind, count, axis and selection, then replays from the start.
+    function showStory(button) {
+      const story = button.dataset;
+      stop();
+      if (story.storyKind && story.storyKind !== kindName) {
+        kindInputs.forEach((input) => { input.checked = input.value === story.storyKind; });
+        switchKind(story.storyKind);
+      }
+      if (story.storyMetric) {
+        metric = story.storyMetric;
+        metricSelect.value = metric;
+      }
+      if (story.storyAxis) {
+        axis = story.storyAxis;
+        axisSelect.value = axis;
+      }
+      const ids = story.storyIds.split(",").map(Number).filter((id) => byId.has(id));
+      setSelection(ids);
+      presetSelect.value = "custom";
+      clearStory();
+      button.setAttribute("aria-pressed", "true");
+      if (motionEnabled && !Site.animationsPaused) {
+        play();
+      }
+    }
+    storyButtons.forEach((button) => {
+      button.setAttribute("aria-pressed", "false");
+      button.addEventListener("click", () => showStory(button));
+    });
+
     /* ---------- Replay and scrubbing ---------- */
 
     function play() {
+      if (!shownDrivers().length) {
+        return;
+      }
       const [x0, x1] = domain(shownDrivers());
       if (cursor >= x1) {
         cursor = x0;
@@ -763,11 +903,23 @@
 
     /* ---------- Start ---------- */
 
-    const checkedMetric = metricInputs.find((input) => input.checked);
-    metric = checkedMetric ? checkedMetric.value : metric;
-    const checkedAxis = axisInputs.find((input) => input.checked);
-    axis = checkedAxis ? checkedAxis.value : axis;
+    metric = metricSelect.value || metric;
+    axis = axisSelect.value || axis;
     loadKind();
+    layout();
+    // The chart's height follows the screen's, so a window that only gets shorter redraws it too.
+    Site.onMeasure(() => {
+      if (layout()) {
+        render();
+      }
+    }, 15);
+    if ("ResizeObserver" in window) {
+      new ResizeObserver(() => {
+        if (layout()) {
+          render();
+        }
+      }).observe(chart);
+    }
     const start = (panel.dataset.ids || "").split(",").map(Number).filter((id) => byId.has(id));
     setSelection(start.length ? start : presets.top10());
   }

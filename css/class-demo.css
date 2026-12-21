@@ -7,7 +7,8 @@
 .class-demo {
   background: var(--surface);
   /* Bottom padding is 0. The F1 band below carries the section gap on its own black background,
-     so no surface-coloured strip shows between the band and the next section. */
+     so no surface-coloured strip shows between the band and the next section. The band's top
+     margin (css/f1-viz.css) gives the painter its gap above the band. */
   padding: calc(env(safe-area-inset-top, 0px) + var(--heading-space)) 0 0;
   scroll-margin-top: calc(-1 * (env(safe-area-inset-top, 0px) + var(--nav-height)));
 }
@@ -186,6 +187,101 @@
   outline-offset: 2px;
 }
 
+/* Pill menu (js/pill-menu.js): a <select> drawn with the two controls above. Closed, it is a .pill
+   with the chosen option and a chevron. Open, the pill fills with the ink, as a chosen segment does,
+   and the options drop below it as a .segmented-control stacked in a column. */
+.pill-menu {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+
+.pill-menu-source {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  pointer-events: none;
+}
+
+.pill-menu-toggle {
+  max-width: 100%;
+}
+
+.pill-menu-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pill-menu-chevron {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.25s ease;
+}
+
+.pill-menu.is-open .pill-menu-toggle {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+.pill-menu.is-open .pill-menu-chevron {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.segmented-control.pill-menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-width: 100%;
+  width: max-content;
+  max-width: min(22rem, calc(100vw - 2 * var(--gutter)));
+  max-height: min(60vh, 26rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Closed beats every layout below (the grid included). */
+.segmented-control.pill-menu-list[hidden] {
+  display: none !important;
+}
+
+.pill-menu-list.is-right {
+  left: auto;
+  right: 0;
+}
+
+.pill-menu-list label {
+  white-space: nowrap;
+}
+
+/* Many short options (seasons) sit four to a row. */
+.segmented-control.pill-menu-list.is-grid {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+}
+
+.pill-menu-list.is-grid label {
+  justify-content: center;
+}
+
+.pill-menu-list input:disabled + label {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .painter-readout {
   display: flex;
   flex-wrap: wrap;
@@ -213,5 +309,5 @@
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1;
-  margin: 0 0 18px;
+  margin: 0 0 14px;
 }

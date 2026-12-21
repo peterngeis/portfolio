@@ -234,19 +234,8 @@
     margin: 0 0 2px;
   }
 
-  /* F1 segmented controls: the pills wrap on phones instead of overflowing. */
-  .class-demo-f1 .segmented-control {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    border: 0;
-    padding: 0;
-    border-radius: 0;
-  }
-
-  .class-demo-f1 .segmented-control label {
-    border: 1.5px solid currentColor;
-  }
+  /* F1: the toolbar's controls are compact pills that wrap on their own (css/f1-viz.css), so
+     the two-option kind toggle stays a single segmented pill on phones. */
 }
 
 @media (max-aspect-ratio: 11/10) {

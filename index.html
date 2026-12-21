@@ -590,7 +590,8 @@
       <!-- ========== F1 data visualizations, built by refresh.py from the Jolpica dump ========== -->
 
       <!-- F1 plots, built by refresh.py from the Jolpica dump. The career counters put drivers and
-           constructors on one plot; a pill toggle switches between the two types. -->
+           constructors on one plot; a pill toggle switches between the two types.
+           Selects marked data-pill-menu are drawn as pill menus by js/pill-menu.js. -->
       <section class="class-demo-f1" id="class-demo-f1" aria-label="F1 data visualizations">
         <!-- Q9/Q10: career counters. Data: f1-data/f1-careers.js and f1-data/f1-constructors.js.
              Module: js/career-counter.js. -->
@@ -598,40 +599,50 @@
           <article class="f1-feature" id="class-demo-f1-careers" aria-labelledby="class-demo-f1-careers-heading">
             <section class="f1-career f1-counter" data-kind="drivers" hidden>
               <h3 id="class-demo-f1-careers-heading">F1 career counters</h3>
-              <fieldset class="segmented-control f1-kind-toggle">
-                <legend class="visually-hidden">Count drivers or constructors</legend>
-                <input type="radio" name="career-kind" id="career-kind-drivers" value="drivers" checked><label for="career-kind-drivers">Drivers</label>
-                <input type="radio" name="career-kind" id="career-kind-constructors" value="constructors"><label for="career-kind-constructors">Constructors</label>
-              </fieldset>
-              <div class="f1-controls">
-                <fieldset class="segmented-control f1-metric-toggle">
-                  <legend class="visually-hidden">Count</legend>
-                  <input type="radio" name="f1-metric" id="f1-metric-titles" data-part="metric" value="titles"><label for="f1-metric-titles">Championships</label>
-                  <input type="radio" name="f1-metric" id="f1-metric-wins" data-part="metric" value="wins" checked><label for="f1-metric-wins">Wins</label>
-                  <input type="radio" name="f1-metric" id="f1-metric-podiums" data-part="metric" value="podiums"><label for="f1-metric-podiums">Podiums</label>
-                  <input type="radio" name="f1-metric" id="f1-metric-rescored" data-part="metric" value="rescored"><label for="f1-metric-rescored">Points, today's system</label>
-                </fieldset>
-                <fieldset class="segmented-control f1-axis-toggle">
-                  <legend class="visually-hidden">Horizontal axis</legend>
-                  <input type="radio" name="f1-axis" id="f1-axis-year" data-part="axis" value="year" checked><label for="f1-axis-year">By season</label>
-                  <input type="radio" name="f1-axis" id="f1-axis-career" data-part="axis" value="career"><label for="f1-axis-career"><span data-part="axis-career">By races started</span></label>
-                </fieldset>
+              <p class="f1-lede">A database project: utilizing the Jolpica Formula&nbsp;1 dump as a model for broadcast queries. My team generated a series of summary statistics that exposed some fascinating outliers, highlighted below.</p>
+              <div class="f1-stories">
+                <ul class="f1-strip" aria-label="Outliers worth a look">
+                  <li><button type="button" class="f1-story" data-story-kind="drivers" data-story-metric="wins" data-story-axis="career" data-story-ids="13,24,347,831,703,795">Fangio won 24 of his 58 starts</button></li>
+                  <li><button type="button" class="f1-story" data-story-kind="drivers" data-story-metric="wins" data-story-axis="year" data-story-ids="831,795,703,798">Verstappen’s 19 wins in 2023</button></li>
+                  <li><button type="button" class="f1-story" data-story-kind="drivers" data-story-metric="podiums" data-story-axis="career" data-story-ids="807,758,840,622">Hülkenberg: 272 starts, no win</button></li>
+                  <li><button type="button" class="f1-story" data-story-kind="constructors" data-story-metric="wins" data-story-axis="career" data-story-ids="48,191,6,104">Mercedes wins 40% of its races</button></li>
+                  <li><button type="button" class="f1-story" data-story-kind="constructors" data-story-metric="titles" data-story-axis="year" data-story-ids="6,104,48,141,58,191">Ferrari’s 16 titles</button></li>
+                </ul>
               </div>
-              <div class="f1-controls">
-                <label><span data-part="add-label">Add a driver</span>
-                  <input class="f1-career-search" data-part="search" list="f1-career-names" placeholder="Type a name" autocomplete="off">
+              <div class="f1-toolbar">
+                <fieldset class="segmented-control f1-kind-toggle">
+                  <legend class="visually-hidden">Count drivers or constructors</legend>
+                  <input type="radio" name="career-kind" id="career-kind-drivers" value="drivers" checked><label for="career-kind-drivers">Drivers</label>
+                  <input type="radio" name="career-kind" id="career-kind-constructors" value="constructors"><label for="career-kind-constructors">Constructors</label>
+                </fieldset>
+                <select data-part="metric" data-pill-menu aria-label="Count">
+                  <option value="titles">Championships</option>
+                  <option value="wins" selected>Wins</option>
+                  <option value="podiums">Podiums</option>
+                  <option value="rescored">Points, today’s system</option>
+                </select>
+                <select data-part="axis" data-pill-menu aria-label="Horizontal axis">
+                  <option value="year" selected>By season</option>
+                  <option value="career" data-part="axis-career">By races started</option>
+                </select>
+                <select data-part="preset" data-pill-menu aria-label="Who to show">
+                  <option value="top10" selected>Top 10</option>
+                  <option value="top25">Top 25</option>
+                  <option value="grid">Latest grid</option>
+                  <option value="custom" hidden disabled>Your picks</option>
+                  <option value="none" hidden disabled>Nobody</option>
+                </select>
+                <label class="f1-search"><span class="visually-hidden" data-part="add-label">Add a driver</span>
+                  <input class="f1-career-search" data-part="search" list="f1-career-names" placeholder="Add a driver" autocomplete="off">
                 </label>
                 <datalist id="f1-career-names" data-part="names"></datalist>
-                <button type="button" data-preset="top10">Top 10</button>
-                <button type="button" data-preset="top25">Top 25</button>
-                <button type="button" data-preset="grid">Latest grid</button>
-                <button type="button" data-preset="clear">Clear</button>
-                <button type="button" data-part="play">Replay</button>
+                <button type="button" class="pill" data-preset="clear">Clear</button>
+                <button type="button" class="pill" data-part="play">Replay</button>
               </div>
               <p class="f1-readout" data-part="readout" aria-live="off"></p>
               <div class="f1-career-chart" data-part="chart" role="slider" tabindex="0"
                    aria-label="Point in time" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
-              <ul class="f1-career-chips" data-part="chips" aria-label="Selected: show, hide or remove"></ul>
+              <ul class="f1-career-chips f1-strip" data-part="chips" aria-label="Selected: show, hide or remove"></ul>
               <p class="f1-note" data-part="note"></p>
             </section>
           </article>
@@ -644,19 +655,32 @@
           <article class="f1-feature" id="class-demo-f1-races" aria-labelledby="class-demo-f1-races-heading">
             <section class="f1-race f1-panel" id="f1-race-panel" data-race="4264" hidden>
               <h3 id="class-demo-f1-races-heading">Every Grand Prix since 1996, lap by lap</h3>
-              <div class="f1-controls">
-                <label>Season <select id="f1-race-season"></select></label>
-                <label>Race <select id="f1-race-select"></select></label>
-                <button type="button" id="f1-race-play">Replay</button>
-                <span class="f1-readout" id="f1-race-lap" aria-live="off">Lap –</span>
+              <p class="f1-lede">Each line is one car’s position after every lap, from its grid slot to the flag. Most races settle down after the first stops; these didn’t.</p>
+              <div class="f1-stories">
+                <ul class="f1-strip" aria-label="Outliers worth a look">
+                  <li><button type="button" class="f1-story" data-story-race="2787" data-story-picks="BUT">2011 Canada: Button falls to 21st, then wins</button></li>
+                  <li><button type="button" class="f1-story" data-story-race="1754" data-story-picks="PAN">1996 Monaco: three cars take the flag</button></li>
+                  <li><button type="button" class="f1-story" data-story-race="2118" data-story-picks="RAI">2005 Japan: Räikkönen wins from 17th</button></li>
+                  <li><button type="button" class="f1-story" data-story-race="2100">2005 United States: six cars start</button></li>
+                  <li><button type="button" class="f1-story" data-story-race="3431" data-story-picks="HAM">2016 China: the most place changes per lap</button></li>
+                  <li><button type="button" class="f1-story" data-story-race="4194">2021 Belgium: a one-lap result</button></li>
+                </ul>
               </div>
+              <div class="f1-toolbar">
+                <select id="f1-race-season" data-pill-menu aria-label="Season"></select>
+                <select id="f1-race-select" data-pill-menu="wide" aria-label="Race"></select>
+                <button type="button" class="pill" id="f1-race-play">Replay</button>
+              </div>
+              <p class="f1-readout" id="f1-race-lap" aria-live="off">Lap –</p>
               <div class="f1-race-chart" id="f1-race-chart" role="slider" tabindex="0"
                    aria-label="Lap shown" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
-              <div class="f1-key" aria-hidden="true">
-                <span><span class="f1-key-swatch is-pit"></span>Pit stop</span>
-                <span>× Retired</span>
+              <div class="f1-key">
+                <span aria-hidden="true"><span class="f1-key-swatch is-pit"></span>Pit stop</span>
+                <span aria-hidden="true">× Retired</span>
+                <span id="f1-race-hint">Tap drivers to highlight them</span>
+                <button type="button" class="f1-text-button" id="f1-race-clear">Clear highlights</button>
               </div>
-              <ol class="f1-race-drivers" id="f1-race-drivers" aria-label="Highlight drivers (finishing order)"></ol>
+              <ol class="f1-race-drivers f1-strip" id="f1-race-drivers" aria-labelledby="f1-race-hint"></ol>
               <p class="f1-note" id="f1-race-note"></p>
             </section>
           </article>
@@ -926,11 +950,11 @@
        line's trays makes it taller than the screen; then it simply scrolls, and holds again once the tray closes. -->
   <section class="builds" id="builds" aria-labelledby="builds-heading">
     <div class="scroll-pause" data-pause="winch" data-full-screen>
-      <div class="winch-frame">
+      <div class="winch-frame" style="--ratio: 1.175">
         <div class="wrap">
           <!-- Phrases in this line open the side pane, like the ski winch card (js/drawer.js; data-drawer names the
                <template> at the end of this file), and data-peek names each one's hover preview (screens with a mouse,
-               js/tinker-peeks.js). They're links acting as buttons so the phrases wrap across lines like the rest of
+               js/tinker-trays.js). They're links acting as buttons so the phrases wrap across lines like the rest of
                the sentence. -->
           <h2 class="section-heading display-type" id="builds-heading">More builds</h2>
           <p class="builds-intro">In my “tinker time,” I <a class="tinker-trigger" href="#builds" role="button" aria-haspopup="dialog" data-drawer="drawer-componentry" data-peek="componentry-peek">model small componentry</a>, build custom liquid-cooled PCs for young professionals, and <a class="tinker-trigger" href="#builds" role="button" aria-haspopup="dialog" data-drawer="drawer-band" data-peek="band-peek">help my roommate’s band with audio engineering</a>.</p>
@@ -945,7 +969,7 @@
           </div>
           <!-- On screens with a mouse, hovering swaps to the second photo. Touch screens keep the first photo. -->
           <button class="card project" type="button" data-drawer="drawer-winch" aria-haspopup="dialog">
-            <span class="card-image project-media" style="--ratio: 1.175">
+            <span class="card-image project-media">
               <img class="photo-default" src="images/w_final.webp" width="846" height="720" alt="" loading="lazy" decoding="async" fetchpriority="low">
               <img class="photo-hover" src="images/w_weld.webp" width="1200" height="675" alt="" loading="lazy" decoding="async" fetchpriority="low">
             </span>
@@ -1126,6 +1150,7 @@
 <!-- F1 data visualizations. The loader stays on the critical path; the data files and the two
      chart modules load when the F1 section nears the viewport (js/f1-lazy.js), so they never
      block the first paint. Data files come from refresh.py (portfolio/f1-data/). -->
+<script src="js/pill-menu.js" defer></script>
 <script src="js/f1-data.js" defer data-f1-base="f1-data/"></script>
 <script src="js/f1-lazy.js" defer></script>
 </body>
