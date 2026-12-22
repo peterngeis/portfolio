@@ -16,6 +16,8 @@
  *   A wheel gesture or a key press moves one moment.
  *   Scrolling into the section is left to the browser (no entry fling catch).
  * With reduced motion the map and photos are simply shown one after the other.
+ *
+ * Bypass: Skip photo tour (#two-sides) and View all field photos (#drawer-field-photos, filled below).
  */
 (function (Site) {
   "use strict";
@@ -93,6 +95,30 @@
     return;
   }
   section.classList.add("is-touring");
+
+  const galleryTemplate = document.getElementById("drawer-field-photos");
+  const gallery = galleryTemplate ? galleryTemplate.content.querySelector(".drawer-photos") : null;
+  if (gallery) {
+    photos.forEach((photo) => {
+      const figure = document.createElement("figure");
+      figure.className = "natural";
+      const image = photo.image.cloneNode(false);   // same file, size, and alt text
+      const caption = document.createElement("figcaption");
+      caption.className = "caption";
+      const title = photo.element.querySelector("figcaption b");
+      const place = photo.element.querySelector("figcaption span");
+      const bold = document.createElement("b");
+      bold.textContent = title ? title.textContent : "";
+      caption.append(bold, place ? ", " + place.textContent : "");
+      figure.append(image, caption);
+      gallery.appendChild(figure);
+    });
+  }
+
+  // The side pane takes wheel, touch, and keys while open.
+  function paneIsOpen() {
+    return root.classList.contains("is-drawer-open");
+  }
 
   // Decode every photo up front so none pops in while it grows.
   photos.forEach((photo) => {
@@ -620,7 +646,7 @@
   }
 
   window.addEventListener("touchstart", (event) => {
-    if (!isActive || event.touches.length !== 1) {
+    if (!isActive || event.touches.length !== 1 || paneIsOpen()) {
       touch = null;
       return;
     }
@@ -820,6 +846,9 @@
     if (event.ctrlKey || Math.abs(event.deltaY) < Math.abs(event.deltaX)) {
       return;   // pinch zoom or sideways
     }
+    if (paneIsOpen()) {
+      return;   // the side pane scrolls, not the tour behind it
+    }
     const now = performance.now();
     const size = Math.abs(event.deltaY) * (event.deltaMode === 1 ? 16 : 1);
     const direction = Math.sign(event.deltaY);
@@ -851,10 +880,10 @@
   const STEP_KEYS = { ArrowDown: 1, PageDown: 1, " ": 1, ArrowUp: -1, PageUp: -1 };
   window.addEventListener("keydown", (event) => {
     const direction = STEP_KEYS[event.key];
-    if (!direction || event.altKey || event.ctrlKey || event.metaKey) {
-      return;
+    if (!direction || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented || paneIsOpen()) {
+      return;   // not a step key, already handled (a chart's own arrow keys), or the side pane is open
     }
-    if (event.target.closest && event.target.closest("input, textarea, select, button, a, [contenteditable]")) {
+    if (event.target.closest && event.target.closest("input, textarea, select, button, a, [contenteditable], [role=\"slider\"]")) {
       return;   // keys meant for a control
     }
     if (moveOneMoment(event.key === " " && event.shiftKey ? -1 : direction)) {

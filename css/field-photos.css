@@ -34,6 +34,53 @@
   text-align: right;
 }
 
+.field-photos-aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+
+
+/* Shown only while touring. */
+.field-photos-actions {
+  display: none;
+}
+
+/* Above the progress line, in room the map leaves free. */
+.field-photos.is-touring .field-photos-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 18px;
+  position: absolute;
+  right: var(--gutter);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(16px, 3vh, 28px) + 8px);
+  z-index: 2;
+}
+
+.field-photos-action {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  min-height: 24px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.field-photos-action:hover {
+  color: var(--accent-text);
+}
+
 /* ---------- The map ---------- */
 
 .field-map {
@@ -363,6 +410,10 @@ html.is-on-field-tour .field-photos.is-touring {
 @media (max-width: 760px) {
   .field-photos.is-touring .field-photo.is-grouped figcaption b {
     font-size: 13px;
+  }
+
+  .field-photos-action {
+    font-size: 14px;
   }
 }
 
