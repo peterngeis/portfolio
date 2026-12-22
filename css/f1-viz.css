@@ -265,6 +265,8 @@
   border: 1.5px solid var(--f1-grid);
   border-radius: 4px;
   touch-action: pan-y;
+  -webkit-user-select: none;   /* scrubbing shouldn't select labels */
+  user-select: none;
   cursor: ew-resize;
 }
 

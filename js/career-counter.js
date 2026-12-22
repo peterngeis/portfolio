@@ -41,6 +41,7 @@
     labelGap: 15,              // minimum vertical space between labels
     crowded: 20,               // above this many drivers the grey lines fade further
     maxSelected: 80,
+    note: "Championship points count in today’s system, where positions 1 to 10 score 25-18-15-12-10-8-6-4-2-1. Excludes the decade of oval racing at the Indianapolis 500, 1950–1960. The constructors’ championship began in 1958.",   // same for every view
     replaySeconds: 20,         // a full replay, whatever the range
     easing: 0.14,              // how quickly the vertical axis follows the leader (per frame)
     headroom: 1.06,            // the axis reaches 6% above the leader
@@ -54,7 +55,6 @@
       unit: "starts",
       axisCareer: "By races started",
       addLabel: "Add a driver",
-      note: "Excludes the Indianapolis 500 rounds of 1950–1960. Championships count at each title season's final race. Points score with today's system: every classified finish 25-18-15-12-10-8-6-4-2-1. Only the leaders are coloured; other selected drivers are grey lines (hover for names).",
       // [driverID, name, code, nationality, raceIndexes, positions, points]
       entities: (data) => data.drivers.map(([id, name, , nationality, raceIndexes, positions, points]) => {
         const parts = name.split(" ");
@@ -77,7 +77,6 @@
       unit: "races",
       axisCareer: "By races entered",
       addLabel: "Add a constructor",
-      note: "Constructors are chassis makers: Lotus-Climax, Lotus-Ford and Team Lotus count as Lotus. The constructors' championship began in 1958, so championships count from then. Points score with today's system: every classified car 25-18-15-12-10-8-6-4-2-1, from 1950. Podiums count each car on the podium.",
       // [constructorID, name, nationality, raceIndexes, cars, wins, podiums, awardedPoints, rescoredPoints]
       entities: (data) => data.constructors.map(([id, name, nationality, raceIndexes, , wins, podiums, awardedPoints, rescored]) => ({
         id, name, nationality, raceIndexes, points: awardedPoints,
@@ -783,7 +782,7 @@
     function writeNote(isEmpty) {
       const who = kindName === "constructors" ? "constructor" : "driver";
       if (!isEmpty) {
-        note.textContent = kind.note;
+        note.textContent = CAREER.note;
       } else if (selection.length) {
         note.textContent = "Replay is off while every selected " + who + " is hidden: tap a name below the chart to show it again.";
       } else {
