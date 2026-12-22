@@ -62,6 +62,16 @@
 
   const playButton = document.getElementById("painter-play");
   const statusLabel = document.getElementById("painter-status");
+  const retryButton = document.createElement("button");
+  retryButton.type = "button";
+  retryButton.className = "pill painter-retry";
+  retryButton.textContent = "Retry";
+  retryButton.hidden = true;
+  statusLabel.after(retryButton);
+  retryButton.addEventListener("click", () => {
+    playButton.focus();
+    ensureRecording(playWhenReady);
+  });
   const chart = document.getElementById("painter-chart");
   const currentCurve = chart.querySelector(".curve-current");
   const otherCurve = chart.querySelector(".curve-other");
@@ -69,12 +79,40 @@
   const percentReadout = document.getElementById("painter-percent");
   const tailReadout = document.getElementById("painter-tail-share");
 
+  // Blank pixels take the theme's --paper.
+  let paper = [255, 255, 255];
+  function readPaper() {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--paper)";
+    canvas.parentElement.appendChild(probe);
+    const rgb = getComputedStyle(probe).color.match(/\d+(\.\d+)?/g);
+    probe.remove();
+    if (rgb && rgb.length >= 3) {
+      paper = rgb.slice(0, 3).map(Number);
+    }
+  }
+  readPaper();
+
   function clearCanvas() {
-    for (let byteIndex = 0; byteIndex < pixelBytes.length; byteIndex++) {
-      pixelBytes[byteIndex] = 255;
+    for (let byteIndex = 0; byteIndex < pixelBytes.length; byteIndex += 4) {
+      pixelBytes[byteIndex] = paper[0];
+      pixelBytes[byteIndex + 1] = paper[1];
+      pixelBytes[byteIndex + 2] = paper[2];
+      pixelBytes[byteIndex + 3] = 255;
     }
     pixelsDrawn = 0;
   }
+
+  new MutationObserver(() => {
+    readPaper();
+    const shown = pixelsDrawn;
+    clearCanvas();
+    if (recording && shown) {
+      paintUpTo(shown);
+    } else {
+      context.putImageData(imageData, 0, 0);
+    }
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   clearCanvas();
   context.putImageData(imageData, 0, 0);
 
@@ -82,10 +120,22 @@
 
   let painterModule = null;   // wasm/painter.wasm's exports, once loaded
 
+  // A rejection isn't cached, so Retry fetches again.
   function loadPainters() {
     if (!painterModule) {
-      painterModule = WebAssembly.instantiateStreaming(fetch("wasm/painter.wasm"))
-        .then((result) => result.instance.exports);
+      painterModule = fetch("wasm/painter.wasm")
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+          }
+          return response.arrayBuffer();
+        })
+        .then((bytes) => WebAssembly.instantiate(bytes))
+        .then((result) => result.instance.exports)
+        .catch((error) => {
+          painterModule = null;
+          throw error;
+        });
     }
     return painterModule;
   }
@@ -196,6 +246,7 @@
       return;
     }
     isRecording = true;
+    retryButton.hidden = true;
     statusLabel.textContent = "Running " + painterCount + " painters…";
     statusLabel.hidden = false;
 
@@ -234,8 +285,11 @@
       console.error("painter.wasm failed to load:", error);
       isRecording = false;
       statusLabel.textContent = "The painters couldn't load.";
+      retryButton.hidden = false;
     });
   }
+
+  let playbackFrame = 0;   // one playback chain at a time
 
   function advancePlayback(now) {
     if (!isPlaying) {
@@ -253,7 +307,7 @@
     if (targetIndex !== frameIndex) {
       showFrame(targetIndex);
     }
-    requestAnimationFrame(advancePlayback);
+    playbackFrame = requestAnimationFrame(advancePlayback);
   }
 
   function play() {
@@ -269,11 +323,13 @@
     playbackStartIndex = frameIndex;
     playbackStartTime = performance.now();
     playButton.textContent = "Pause";
-    requestAnimationFrame(advancePlayback);
+    cancelAnimationFrame(playbackFrame);
+    playbackFrame = requestAnimationFrame(advancePlayback);
   }
 
   function pause() {
     isPlaying = false;
+    cancelAnimationFrame(playbackFrame);
     const isAtEnd = frameSchedules[renderRate] && frameIndex >= frameSchedules[renderRate].length - 1;
     playButton.textContent = isAtEnd ? "Replay" : "Play";
   }
@@ -295,6 +351,7 @@
 
   document.getElementById("painter-new-run").addEventListener("click", () => {
     isPlaying = false;
+    cancelAnimationFrame(playbackFrame);
     recording = null;
     frameSchedules.linear = null;
     frameSchedules.nonlinear = null;
@@ -311,7 +368,7 @@
     renderRate = event.target.value;
     drawCurves();
     if (recording && recording.isDone) {
-      isPlaying = false;
+      pause();
       frameIndex = 0;
       showFrame(0);
       play();
