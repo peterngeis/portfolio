@@ -373,7 +373,34 @@
 
   /* ---------- Start ---------- */
 
-  Object.keys(sliders).forEach((name) => sliders[name].input.addEventListener("input", rerun));
+  // Debounced summary for screen readers; silent on load.
+  const statusLine = document.getElementById("glance-status");
+  const ANNOUNCE_DELAY = 700;   // ms after the last change
+  let announceTimer = 0;
+
+  function count(number, one, many) {
+    return number + " " + (number === 1 ? one : many);
+  }
+
+  function announceResult() {
+    clearTimeout(announceTimer);
+    announceTimer = setTimeout(() => {
+      if (!statusLine) {
+        return;
+      }
+      statusLine.textContent = "Dwell " + sliders.dwell.format(settings.dwell)
+        + ", margin " + sliders.tau.format(settings.tau)
+        + ", hold-off " + sliders.holdoff.format(settings.holdoff) + ": "
+        + count(totals.switches, "switch", "switches") + " with the filter, "
+        + totals.rawSwitches + " without it, "
+        + count(totals.ignored, "glance", "glances") + " ignored.";
+    }, ANNOUNCE_DELAY);
+  }
+
+  Object.keys(sliders).forEach((name) => sliders[name].input.addEventListener("input", () => {
+    rerun();
+    announceResult();
+  }));
   if (resetButton) {
     resetButton.addEventListener("click", () => {
       Object.keys(sliders).forEach((name) => {
@@ -381,6 +408,7 @@
       });
       playButton.focus();   // the button greys out now, and a disabled button can't keep the keyboard's focus
       rerun();
+      announceResult();
     });
   }
   readSettings();
