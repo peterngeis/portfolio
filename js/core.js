@@ -142,9 +142,13 @@ window.Site = (function () {
     },
 
     // A chart that scrubs playback: drag along `area`, or use the arrow keys (Shift: shiftSteps), Home, and End.
+    // Zero-width area: ignore the pointer.
     makeScrubbable(chart, { area = chart, shiftSteps = 5, onFraction, onStep }) {
       const seekToPointer = (clientX) => {
         const box = area.getBoundingClientRect();
+        if (!(box.width > 0)) {
+          return;
+        }
         onFraction(Site.clamp((clientX - box.left) / box.width, 0, 1));
       };
       chart.addEventListener("pointerdown", (event) => {
@@ -447,6 +451,15 @@ window.Site = (function () {
     target.focus({ preventScroll: true });
   }
 
+  // Tab jumps instead of smooth-scrolling.
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab") {
+      return;
+    }
+    root.style.scrollBehavior = "auto";
+    requestAnimationFrame(() => requestAnimationFrame(() => { root.style.scrollBehavior = ""; }));
+  }, true);
+
   /* ---------- Section links ---------- */
 
   const sectionLinks = SECTION_LINKS.map((entry) => ({
@@ -478,10 +491,16 @@ window.Site = (function () {
     return { target: element, hash: "#" + (byId ? byId.path : name) };
   }
 
-  function showAddress(hash) {
+  // push: clicked links add history; scroll-following replaces.
+  function showAddress(hash, push) {
     const address = hash ? hash : location.pathname + location.search;
+    if (push) {
+      history.replaceState({ scrollY: window.scrollY }, "", location.href);
+      history.pushState(null, "", address);
+      return;
+    }
     if ((hash || "") !== location.hash) {
-      history.replaceState(null, "", address);
+      history.replaceState(history.state, "", address);
     }
   }
 
@@ -519,12 +538,35 @@ window.Site = (function () {
       return;
     }
     event.preventDefault();
-    showAddress(resolved.hash);
+    showAddress(resolved.hash, true);
     goToTarget(resolved.target);
   });
 
-  // An address typed or pasted into the bar while the page is open.
+  // Back/Forward: noted scroll, else the section, else the top.
+  let poppedAt = -Infinity;
+  window.addEventListener("popstate", (event) => {
+    poppedAt = performance.now();
+    stopLinkSlide();
+    const noted = event.state && typeof event.state.scrollY === "number" ? event.state.scrollY : null;
+    if (noted !== null) {
+      window.scrollTo({ top: noted, behavior: "instant" });
+      Site.scrollY = window.scrollY;
+      return;
+    }
+    const resolved = resolveHash(location.hash);
+    if (resolved) {
+      goToTarget(resolved.target);
+    } else {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      Site.scrollY = window.scrollY;
+    }
+  });
+
+  // Typed addresses; popstate already handled Back/Forward.
   window.addEventListener("hashchange", () => {
+    if (performance.now() - poppedAt < 200) {
+      return;
+    }
     const resolved = resolveHash(location.hash);
     if (resolved) {
       showAddress(resolved.hash);

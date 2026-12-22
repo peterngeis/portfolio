@@ -12,9 +12,10 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Peter Geis, Systems Engineer</title>
-<meta name="description" content="Peter Geis is a systems engineer who integrates and tests advanced phased array radars, validates embedded control software, and builds test automation.">
+<meta name="description" content="Peter Geis is a systems engineer who finds the root cause of complex hardware and software failures, validates embedded control software, and builds test automation.">
 <!-- Runs before the page draws: marks JavaScript as available, sets the theme, checks reduced motion, starts the
-  landing screen's safety net, and sets a flag so the loader plays only once per visit. -->
+  landing screen's safety net, makes Skip intro work even without the deferred scripts, and sets a flag so the
+  loader plays only once per visit. -->
 <script>
   (function () {
     const root = document.documentElement;
@@ -47,7 +48,29 @@
     // Safety net: if the deferred scripts are slow to arrive (a weak phone connection), the loader leaves and the
     // name rises anyway after 4.5 s. js/hero.js adds the same class as soon as the landing screen is laid out, so
     // on a normal load this does nothing. It lives here because this script always runs before the loader shows.
-    setTimeout(function () { root.classList.add("is-hero-ready"); }, 4500);
+    setTimeout(function () {
+      root.classList.add("is-hero-ready");
+      leaveLoaderFocus(false);
+    }, 4500);
+
+    // Skip intro fallback if js/hero.js never arrives.
+    function leaveLoaderFocus(fromKeyboard) {
+      const active = document.activeElement;
+      if (active && active.closest && active.closest(".loader")) {
+        const skipLink = document.querySelector(".skip-link");
+        if (fromKeyboard && skipLink) {
+          skipLink.focus();   // the next thing a keyboard visitor would reach
+        } else {
+          active.blur();
+        }
+      }
+    }
+    document.addEventListener("click", function (event) {
+      if (event.target.closest && event.target.closest(".loader")) {
+        root.classList.add("is-loader-skipped");
+        leaveLoaderFocus(event.detail === 0);   // detail 0: pressed with Enter or Space, not clicked
+      }
+    });
 
     try {
       if (sessionStorage.getItem("loader-seen")) {
@@ -82,11 +105,14 @@
 </head>
 <body>
 
-<div class="loader" aria-hidden="true">
-  <div class="loader-header"><b>Peter Geis</b><span>Filling the loop</span></div>
-  <div class="loader-temperature"><span id="loader-number">18</span><span class="loader-unit">°C<br>Liquid</span></div>
-  <div class="loader-bar"><span class="loader-bar-fill"></span></div>
+<!-- Skip intro: js/hero.js -->
+<div class="loader">
+  <div class="loader-header"><b aria-hidden="true">Peter Geis</b><span class="loader-status"><span aria-hidden="true">Filling the loop</span><button class="loader-skip" type="button">Skip intro</button></span></div>
+  <div class="loader-temperature" aria-hidden="true"><span id="loader-number">18</span><span class="loader-unit">°C<br>Liquid</span></div>
+  <div class="loader-bar" aria-hidden="true"><span class="loader-bar-fill"></span></div>
 </div>
+
+<a class="skip-link" href="#main">Skip to main content</a>
 
 <!-- ========== Top navigation ========== -->
 <header class="nav">
@@ -96,7 +122,7 @@
       <a href="#on-the-clock" data-label="On the clock">On the clock</a>
       <a href="#off-the-clock" data-label="Off the clock">Off the clock</a>
       <a href="#contact" data-label="Contact">Contact</a>
-      <a class="pill" href="https://drive.google.com/file/d/1tQSf-gUoQpiIY4QyLF8mrFGBRCmsN-kr/view?usp=sharing" target="_blank" rel="noopener">Resumé</a>
+      <a class="pill" href="https://drive.google.com/file/d/1tQSf-gUoQpiIY4QyLF8mrFGBRCmsN-kr/view?usp=sharing" target="_blank" rel="noopener">Resume</a>
       <span class="nav-switches">
         <!-- Pauses everything that moves on its own (js/core.js). Hidden when the device already asks for reduced motion. -->
         <button class="motion-toggle" type="button" aria-label="Pause animations" title="Pause animations"><span class="motion-toggle-icon" aria-hidden="true"></span></button>
@@ -107,7 +133,7 @@
   </div>
 </header>
 
-<main>
+<main id="main">
   <!-- ========== Landing: name, ASCII radar (edit the drawing inside .radar-art), role line ==========
        data-offscreen-pause: the looping scroll cue holds still while this section is out of sight (js/core.js). -->
   <section class="hero" id="top" data-offscreen-pause aria-labelledby="hero-heading">
@@ -158,7 +184,7 @@
   <section class="statement" aria-label="Introduction">
     <div class="scroll-pause" data-pause="intro">
       <div class="wrap">
-        <p class="statement-text" id="statement-text">I’m a systems engineer who finds the root cause of complex radar failures and gets the right people aligned to fix them.</p>
+        <p class="statement-text" id="statement-text">I’m a systems engineer who finds the root cause of complex hardware and software failures and gets the right people aligned to fix them.</p>
         <div class="statement-grid">
           <figure class="statement-figure">
             <img src="images/sensoji.webp" width="1600" height="1066" alt="Peter grinning and holding up a Tombow MONO mechanical pencil and a small package in a covered shopping street hung with red banners" loading="lazy" decoding="async" fetchpriority="low">
@@ -182,7 +208,14 @@
     <div class="field-map-stage">
       <div class="field-photos-header wrap">
         <h2 id="field-photos-heading" class="display-type">Field photos</h2>
-        <p>Test sites, labs, and workshops along the way.</p>
+        <div class="field-photos-aside">
+          <p>Test sites, labs, and workshops along the way.</p>
+          <!-- Shown while touring (js/field-photos.js). -->
+          <div class="field-photos-actions">
+            <a class="field-photos-action" href="#two-sides">Skip photo tour</a>
+            <button class="field-photos-action" type="button" data-drawer="drawer-field-photos" aria-haspopup="dialog">View all field photos</button>
+          </div>
+        </div>
       </div>
       <div class="field-map" aria-hidden="true">
         <!-- The map drawing, on a 1000 x 627 grid (an Albers projection, like most US maps). Each state border is its own
@@ -437,7 +470,7 @@
   <!-- ========== On the clock / Off the clock ========== -->
   <!-- data-full-screen: this frame fills the whole screen, so it pauses from the very top (js/scroll-pause.js). -->
   <div class="scroll-pause" data-pause="split" data-full-screen>
-  <section class="split" aria-label="Two sides of my work">
+  <section class="split" id="two-sides" aria-label="Two sides of my work">
     <a class="panel panel-on-the-clock" href="#on-the-clock">
       <span class="panel-title display-type">On the <br>clock</span>
       <span class="panel-photo"><span class="panel-frame"><img class="panel-image" src="images/payload-exploded.webp" width="2400" height="1200" alt="" loading="lazy" decoding="async" fetchpriority="low"></span></span>
@@ -481,7 +514,7 @@
             <p class="entry-dates">2025–now</p>
             <h3>M.S. Computer Science</h3>
             <p class="entry-organization">Northeastern University, Khoury College of Computer Sciences</p>
-            <p>In September 2025, I started the program while continuing to work full time. 3.83 GPA so far, finishing in May 2028.</p>
+            <p>In September 2025, I started the program while continuing to work full time, finishing in May 2028. I enjoy extending my class projects into interactive demos and visualizations as learning aids.</p>
             <a class="entry-link" href="#on-the-clock/class-demos">See a recent systems programming project</a>
           </article>
           <article class="timeline-entry" data-year="2024">
@@ -526,7 +559,7 @@
             <p class="entry-dates">2017–2021</p>
             <h3>B.S. Mechanical Engineering</h3>
             <p class="entry-organization">University of Colorado Boulder</p>
-            <p>Senior design with Sandia National Laboratories: a payload device that records a model rocket’s flight dynamics and protects the data through impact. Our team won Best Experimental Design and Validation among six universities.</p>
+            <p>Senior design with Sandia National Laboratories: a payload device that records a model rocket’s flight dynamics and protects the data through impact.</p>
             <p>Summer 2019: global sustainability and macroeconomics at Vesalius College in Brussels.</p>
             <a class="entry-link" href="#on-the-clock/senior-design">See the project</a>
           </article>
@@ -545,10 +578,10 @@
           <div class="scroll-pause" data-pause="painter">
             <div class="feature-media">
               <div class="painter-stage">
-                <canvas id="painter-canvas" width="240" height="240" role="img" aria-label="Animation of painter threads filling a white canvas with shades of one color"></canvas>
+                <canvas id="painter-canvas" width="240" height="240" role="img" aria-label="Animation of painter threads filling a blank canvas with shades of one color"></canvas>
                 <p class="painter-status" id="painter-status" hidden>Running painters</p>
               </div>
-              <div class="painter-chart" id="painter-chart" role="slider" tabindex="0" title="Drag to jump to any moment" aria-label="Playback position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="painter-chart" id="painter-chart" role="slider" tabindex="0" title="Drag to scrub" aria-label="Playback position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                 <svg viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true"><path class="curve-other"/><path class="curve-current"/><line class="playhead" x1="0" y1="-4" x2="0" y2="104"/></svg>
                 <span class="chart-label chart-label-vertical" aria-hidden="true">Canvas painted</span>
                 <span class="chart-label chart-legend" aria-hidden="true"><span><span class="legend-swatch"></span>Current</span><span><span class="legend-swatch legend-swatch-dashed"></span>Other rate</span></span>
@@ -573,13 +606,13 @@
             <h3 id="painter-heading">Concurrent canvas painter</h3>
             <p class="feature-meta">Northeastern University, 2026</p>
             <p>I explored CPU and memory bandwidth limits by adapting a multi-threaded random-painting assignment into a concurrent pipeline that streams canvas snapshots into video.</p>
-            <p>Painters fill most of the canvas quickly, then spend the rest of the run wandering over their own paint in search of the last white pixels.
-              A linear frame rate makes that early concurrent progress flash by, but demonstrates the bottleneck of painters randomly searching for the remaining pixels.
+            <p>Painters fill most of the canvas quickly, then spend the rest of the run wandering over their own paint in search of the last blank pixels.
+              A linear frame rate makes the early progress fly by, then crawls.
               A non-linear render rate based on the percent painted creates a satisfying visual effect of consistent progress.</p>
             <p>In prototyping, frames were written to disk, but I extended the project to stream frames straight into NVIDIA’s H.264 encoder through FFmpeg.</p>
+            <p>My first version gave every pixel its own mutex, and that stopped scaling on big canvases. Striping the locks fixed it, with many pixels sharing one, and trylock lets a painter skip a busy pixel instead of waiting. I chased stuck painters with GDB and Valgrind, and saved PPM snapshots at set points to see where the walk stalled. Valgrind was too slow at full size, so I profiled small frames and scaled the bandwidth numbers up.</p>
             <ul class="bullet-list">
               <li>One painter thread per logical core, each running a random walk.</li>
-              <li>A grid of striped locks with trylock, so painters skip contested pixels instead of waiting on them.</li>
               <li>A bounded frame queue drained by a dedicated writer thread.</li>
               <li>The demo runs the painting rules in C compiled to WebAssembly at 240&nbsp;×&nbsp;240, with one painter per logical core on your device, taking turns in rounds rather than running as threads.</li>
             </ul>
@@ -599,7 +632,7 @@
           <article class="f1-feature" id="class-demo-f1-careers" aria-labelledby="class-demo-f1-careers-heading">
             <section class="f1-career f1-counter" data-kind="drivers" hidden>
               <h3 id="class-demo-f1-careers-heading">F1 career counters</h3>
-              <p class="f1-lede">A database project: utilizing the Jolpica Formula&nbsp;1 dump as a model for broadcast queries. My team generated a series of summary statistics that exposed some fascinating outliers, highlighted below.</p>
+              <p class="f1-lede">A database project: my team wrote six queries against the Jolpica Formula&nbsp;1 data, 1950 to today, as if we were building stats for a live broadcast. We wanted to go further, with team finances and other data, but the public sets were too thin and covered too few years, so the queries below stick to race results. Where data’s missing, the charts say so instead of guessing. A driver’s line also breaks across any year without a race, so a long break shows as a break. The pills above the controls jump to a few outliers worth a look.</p>
               <div class="f1-stories">
                 <ul class="f1-strip" aria-label="Outliers worth a look">
                   <li><button type="button" class="f1-story" data-story-kind="drivers" data-story-metric="wins" data-story-axis="career" data-story-ids="13,24,347,831,703,795">Fangio won 24 of his 58 starts</button></li>
@@ -644,10 +677,18 @@
                 <button type="button" class="pill" data-part="play">Replay</button>
               </div>
               <p class="f1-readout" data-part="readout" aria-live="off"></p>
-              <div class="f1-career-chart" data-part="chart" role="slider" tabindex="0"
+              <div class="f1-career-chart" data-part="chart" role="slider" tabindex="0" title="Drag to scrub"
                    aria-label="Point in time" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
               <ul class="f1-career-chips f1-strip" data-part="chips" aria-label="Selected: show, hide or remove"></ul>
-              <p class="f1-note" data-part="note"></p>
+              <!-- Table always readable; See table shows it (js/f1-data.js). -->
+              <p class="f1-note"><span data-part="note"></span> <button type="button" class="f1-text-button f1-table-toggle" data-part="table-toggle" aria-expanded="false">See table</button></p>
+              <div class="f1-table-view" data-part="table-view">
+                <div class="f1-table-scroll" role="region" tabindex="-1" aria-label="Career counter table">
+                  <table class="f1-table" data-part="table"><caption></caption><thead></thead><tbody></tbody></table>
+                </div>
+                <p class="f1-table-note" data-part="table-note"></p>
+              </div>
+              <p class="visually-hidden" role="status" data-part="status"></p>
             </section>
           </article>
         </div>
@@ -675,16 +716,25 @@
                 <button type="button" class="pill" id="f1-race-play">Replay</button>
               </div>
               <p class="f1-readout" id="f1-race-lap" aria-live="off">Lap –</p>
-              <div class="f1-race-chart" id="f1-race-chart" role="slider" tabindex="0"
+              <div class="f1-race-chart" id="f1-race-chart" role="slider" tabindex="0" title="Drag to scrub"
                    aria-label="Lap shown" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
               <div class="f1-key">
                 <span aria-hidden="true"><span class="f1-key-swatch is-pit"></span>Pit stop</span>
                 <span aria-hidden="true">× Retired</span>
                 <span id="f1-race-hint">Tap drivers to highlight them</span>
                 <button type="button" class="f1-text-button" id="f1-race-clear">Clear highlights</button>
+                <button type="button" class="f1-text-button f1-table-toggle is-wide-only" aria-controls="f1-race-table-view" aria-expanded="false">Table</button>
               </div>
               <ol class="f1-race-drivers f1-strip" id="f1-race-drivers" aria-labelledby="f1-race-hint"></ol>
-              <p class="f1-note" id="f1-race-note"></p>
+              <!-- As above; Table in the key on wider screens. -->
+              <p class="f1-note"><span id="f1-race-note"></span> <button type="button" class="f1-text-button f1-table-toggle is-narrow-only" aria-controls="f1-race-table-view" aria-expanded="false">See table</button></p>
+              <div class="f1-table-view" id="f1-race-table-view">
+                <div class="f1-table-scroll" role="region" tabindex="-1" aria-label="Race standings table">
+                  <table class="f1-table" id="f1-race-table"><caption></caption><thead></thead><tbody></tbody></table>
+                </div>
+                <p class="f1-table-note" id="f1-race-table-note"></p>
+              </div>
+              <p class="visually-hidden" role="status" id="f1-race-status"></p>
             </section>
           </article>
         </div>
@@ -749,7 +799,9 @@
         </div>
         <div class="cover">
           <img src="images/room.webp" width="2200" height="1650" alt="A white liquid-cooled PC glowing lavender on a stand by a sunny window, next to a desk and monitor" loading="lazy" decoding="async" fetchpriority="low">
-          <div class="hotspot" style="left: 36.8%; top: 55.5%; --hotspot-index: 1">
+          <!-- A labeled list: NVDA announces the count, and comma skips past it -->
+          <div class="hotspot-list" role="list" aria-label="Parts in this build">
+          <div class="hotspot" role="listitem" style="left: 36.8%; top: 55.5%; --hotspot-index: 1">
             <button class="hotspot-button" type="button" aria-expanded="false" aria-controls="hotspot-card-1" aria-label="NZXT N7 B550">
               <span class="hotspot-marker" aria-hidden="true"></span>
             </button>
@@ -761,7 +813,7 @@
               </span>
             </div>
           </div>
-          <div class="hotspot" style="left: 41.5%; top: 54.5%; --hotspot-index: 2">
+          <div class="hotspot" role="listitem" style="left: 41.5%; top: 54.5%; --hotspot-index: 2">
             <button class="hotspot-button" type="button" aria-expanded="false" aria-controls="hotspot-card-2" aria-label="Thermaltake Pacific MX2 Ultra">
               <span class="hotspot-marker" aria-hidden="true"></span>
             </button>
@@ -773,7 +825,7 @@
               </span>
             </div>
           </div>
-          <div class="hotspot" style="left: 45.6%; top: 51.5%; --hotspot-index: 3">
+          <div class="hotspot" role="listitem" style="left: 45.6%; top: 51.5%; --hotspot-index: 3">
             <button class="hotspot-button" type="button" aria-expanded="false" aria-controls="hotspot-card-3" aria-label="Corsair Vengeance RGB Pro SL">
               <span class="hotspot-marker" aria-hidden="true"></span>
             </button>
@@ -785,7 +837,7 @@
               </span>
             </div>
           </div>
-          <div class="hotspot" style="left: 49%; top: 57.5%; --hotspot-index: 4">
+          <div class="hotspot" role="listitem" style="left: 49%; top: 57.5%; --hotspot-index: 4">
             <button class="hotspot-button" type="button" aria-expanded="false" aria-controls="hotspot-card-4" aria-label="Lian Li O11DE-2W upright GPU kit">
               <span class="hotspot-marker" aria-hidden="true"></span>
             </button>
@@ -797,7 +849,7 @@
               </span>
             </div>
           </div>
-          <div class="hotspot" style="left: 52.6%; top: 51%; --hotspot-index: 5">
+          <div class="hotspot" role="listitem" style="left: 52.6%; top: 51%; --hotspot-index: 5">
             <button class="hotspot-button" type="button" aria-expanded="false" aria-controls="hotspot-card-5" aria-label="EVGA RTX 3080 Ti FTW3 Ultra">
               <span class="hotspot-marker" aria-hidden="true"></span>
             </button>
@@ -810,7 +862,7 @@
               </span>
             </div>
           </div>
-          <div class="hotspot" style="left: 53.6%; top: 59%; --hotspot-index: 6">
+          <div class="hotspot" role="listitem" style="left: 53.6%; top: 59%; --hotspot-index: 6">
             <button class="hotspot-button" type="button" aria-expanded="false" aria-controls="hotspot-card-6" aria-label="Corsair Hydro X XD5 RGB">
               <span class="hotspot-marker" aria-hidden="true"></span>
             </button>
@@ -822,7 +874,7 @@
               </span>
             </div>
           </div>
-          <div class="hotspot" style="left: 61%; top: 42.5%; --hotspot-index: 0">
+          <div class="hotspot" role="listitem" style="left: 61%; top: 42.5%; --hotspot-index: 0">
             <button class="hotspot-button" type="button" aria-expanded="false" aria-controls="hotspot-card-0" aria-label="Lian Li O11 Dynamic EVO">
               <span class="hotspot-marker" aria-hidden="true"></span>
             </button>
@@ -834,8 +886,8 @@
               </span>
             </div>
           </div>
-          <div class="hotspot" style="left: 47%; top: 43%; --hotspot-index: 7">
-            <button class="hotspot-button" type="button" aria-expanded="false" aria-controls="hotspot-card-7" aria-label="Hydro X Series XR5 360mm Radiator">
+          <div class="hotspot" role="listitem" style="left: 47%; top: 43%; --hotspot-index: 7">
+            <button class="hotspot-button" type="button" aria-expanded="false" aria-controls="hotspot-card-7" aria-label="Hydro X Series XR5 360mm Radiator (top)">
               <span class="hotspot-marker" aria-hidden="true"></span>
             </button>
             <div class="hotspot-card" id="hotspot-card-7">
@@ -846,8 +898,8 @@
               </span>
             </div>
           </div>
-          <div class="hotspot" style="left: 49%; top: 75%; --hotspot-index: 8">
-            <button class="hotspot-button" type="button" aria-expanded="false" aria-controls="hotspot-card-8" aria-label="Hydro X Series XR5 360mm Radiator">
+          <div class="hotspot" role="listitem" style="left: 49%; top: 75%; --hotspot-index: 8">
+            <button class="hotspot-button" type="button" aria-expanded="false" aria-controls="hotspot-card-8" aria-label="Hydro X Series XR5 360mm Radiator (bottom)">
               <span class="hotspot-marker" aria-hidden="true"></span>
             </button>
             <div class="hotspot-card" id="hotspot-card-8">
@@ -857,6 +909,7 @@
                 <a href="https://www.corsair.com/p/custom-liquid-cooling/cx-9040008-ww/hydro-x-series-xr5-360mm-radiator-aca-a-white-cx-9040008-ww" target="_blank" rel="noopener">View specs</a>
               </span>
             </div>
+          </div>
           </div>
         </div>
         <div class="frame-caption">
@@ -878,12 +931,12 @@
           <h3 id="faceforward-heading">FaceForward</h3>
           <p class="feature-meta">Personal project, 2026</p>
           <p>For work across two monitors, people on calls often see the side of my face. FaceForward watches two cheap webcams and sends whichever one I’m facing to a single virtual camera that Zoom, Teams, or Discord can use.</p>
-          <p>It picks the camera using a small model trained on my own photos, so it learns my camera placement, room, and lighting.</p>
+          <p>It picks the camera using a small model trained on my own photos, so it learns my camera placement, room, and lighting. I didn’t want to lean on models trained on data of unclear origin, so each user trains their own, and the weights and photos never leave their machine.</p>
           <ul class="bullet-list">
             <li>It looks at the outline of my head in a compressed frame from each camera and sorts every frame into left, right, or away using a softmax classifier.</li>
             <li>During inference, the model runs on a separate thread, so the output video maintains a constant FPS while classifying.</li>
-            <li>I tested the model on one recording session it wasn't trained on to assess how well it generalizes to new lighting conditions, clothing, or backgrounds.</li>
-            <li>Looking forward to handling OS dependencies, I am in the process of developing a C++ port as a plugin to other software.</li>
+            <li>In my room, with each of six sessions held out in turn, it called 70% of frames right, and mixed up left and right in only about 9% of them. Most misses read as away, which just holds the current shot. The worst session, a hoodie in a dark room, scored 21%, because the hood hid the head outline the model reads.</li>
+            <li>To get past OS dependencies, I’m working on a C++ port that runs as a plugin in other software.</li>
           </ul>
           <p class="glance-intro"><strong class="glance-heading" id="glance-heading">The glance filter.</strong> A glance at the other screen shouldn’t cut the call to a side view, and neither should one bad frame. 
             Each camera’s score is smoothed, and a switch happens only after the other side leads by a clear margin for a set amount of time, the <em>dwell</em>. 
@@ -907,7 +960,7 @@
               <span class="glance-camera-meter" aria-hidden="true"></span>
             </div>
           </div>
-          <div class="glance-chart" id="glance-chart" role="slider" tabindex="0" title="Drag to jump to any moment" aria-label="Playback position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="glance-chart" id="glance-chart" role="slider" tabindex="0" title="Drag to scrub" aria-label="Playback position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <span class="glance-row-label">No filter</span>
             <svg class="glance-strip" id="glance-raw" viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true"><path class="strip-left"/><path class="strip-right"/></svg>
             <span class="glance-row-label glance-lead-label" aria-hidden="true">
@@ -935,6 +988,8 @@
               <span>Glances ignored <b id="glance-ignored">–</b></span>
             </div>
           </div>
+          <!-- js/glance-filter.js -->
+          <p class="visually-hidden" role="status" id="glance-status"></p>
           <fieldset class="glance-settings">
             <legend class="visually-hidden">Filter settings</legend>
             <label class="glance-setting"><span>Dwell <output id="glance-dwell-value" for="glance-dwell">0.5 s</output></span><input type="range" id="glance-dwell" min="0.2" max="3" step="0.1" value="0.5"></label>
@@ -1055,10 +1110,10 @@
       <div class="contact-buttons">
         <a class="pill" href="https://www.linkedin.com/in/peterngeis/" target="_blank" rel="noopener">LinkedIn</a>
         <a class="pill" href="https://github.com/peterngeis" target="_blank" rel="noopener">GitHub</a>
-        <a class="pill" href="https://drive.google.com/file/d/1tQSf-gUoQpiIY4QyLF8mrFGBRCmsN-kr/view?usp=sharing" target="_blank" rel="noopener">View Resumé</a>
+        <a class="pill" href="https://drive.google.com/file/d/1tQSf-gUoQpiIY4QyLF8mrFGBRCmsN-kr/view?usp=sharing" target="_blank" rel="noopener">View Resume</a>
       </div>
     </div>
-    <div class="footer-credits"><span>© 2026 Peter Geis</span><span class="footer-note">This site doesn’t collect analytics. It saves your toolbar choices locally in your browser between visits. To clear the choice, remove this site’s data.</span><span>Set in <a href="https://www.fontshare.com/fonts/epilogue" target="_blank" rel="noopener">Epilogue</a></span></div>
+    <div class="footer-credits"><span>© 2026 Peter Geis</span><span class="footer-note">This site doesn’t collect analytics. It saves your toolbar choices locally in your browser between visits. To clear the choices, remove this site’s data.</span><span>Set in <a href="https://www.fontshare.com/fonts/epilogue" target="_blank" rel="noopener">Epilogue</a></span></div>
   </div>
 </footer>
 
@@ -1069,6 +1124,13 @@
     <div class="drawer-body" id="drawer-body"></div>
   </div>
 </dialog>
+
+<!-- Filled by js/field-photos.js. -->
+<template id="drawer-field-photos">
+  <h3 class="display-type">Field photos</h3>
+  <p>Test sites, labs, and workshops along the way.</p>
+  <div class="drawer-photos"></div>
+</template>
 
 <template id="drawer-pc">
   <h3 class="display-type">Liquid-cooled PCs</h3>

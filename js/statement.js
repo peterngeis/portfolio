@@ -10,7 +10,7 @@
   /* ---------- Settings you can tweak ---------- */
 
   const STATEMENT = {
-    dimOpacity: 0.16,    // opacity of words that haven't filled in yet
+    dimOpacity: 0.5,     // opacity of words that haven't filled in yet; 0.5 keeps 3:1 contrast in both themes
     startAt: 0.5,        // words start turning white when the statement's top reaches this fraction of the screen height
     finishAt: 0.12       // with no pause, every word is white by the time its top reaches this fraction
   };

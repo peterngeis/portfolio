@@ -12,7 +12,8 @@
   --f1-ink: var(--ink);                       /* hovered and highlighted lines, the playhead */
   --f1-text: var(--text);
   --f1-muted: var(--muted);
-  --f1-faint: var(--line);                    /* gridlines, quiet borders */
+  --f1-faint: var(--line);                    /* quiet borders */
+  --f1-grid: var(--chart-line);               /* chart frames and gridlines */
   --f1-surface: var(--surface);               /* the background, and the halo behind chart labels */
   --f1-raised: var(--slate);                  /* small pills */
   --f1-line: color-mix(in oklch, var(--muted) 50%, var(--surface));   /* unpicked and unled lines */
@@ -215,11 +216,16 @@
     scrollbar-width: none;
     margin-left: calc(var(--gutter) * -1);
     margin-right: calc(var(--gutter) * -1);
-    padding: 2px var(--gutter);
+    padding: 2px calc(var(--gutter) + 36px) 2px var(--gutter);
     scroll-padding-left: var(--gutter);
+    /* Read by js/f1-data.js. */
+    scroll-padding-right: calc(var(--gutter) + 36px);
     -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
     mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
   }
+
+  /* Snapping could undo the focus scroll. */
+  .f1-strip:focus-within { scroll-snap-type: none; }
 
   .f1-strip::-webkit-scrollbar { display: none; }
 
@@ -256,9 +262,11 @@
 .f1-race-chart,
 .f1-career-chart {
   padding: 12px 12px 10px;
-  border: 1.5px solid var(--f1-faint);
+  border: 1.5px solid var(--f1-grid);
   border-radius: 4px;
   touch-action: pan-y;
+  -webkit-user-select: none;   /* scrubbing shouldn't select labels */
+  user-select: none;
   cursor: ew-resize;
 }
 
@@ -299,7 +307,7 @@
 
 .f1-race-chart { position: relative; }
 .f1-race-chart[aria-busy="true"] { opacity: 0.5; }
-.f1-race-gridline { stroke: var(--f1-faint); stroke-width: 1; }
+.f1-race-gridline { stroke: var(--f1-grid); stroke-width: 1; }
 
 .f1-race-tick,
 .f1-race-band-label { text-anchor: middle; }
@@ -369,7 +377,7 @@
 
 /* ---------- Career counter ---------- */
 
-.f1-career-gridline { stroke: var(--f1-faint); }
+.f1-career-gridline { stroke: var(--f1-grid); }
 .f1-career-baseline { stroke: var(--f1-muted); }
 .f1-career-tick.is-x, .f1-career-axis-label { text-anchor: middle; }
 .f1-career-tick.is-y { text-anchor: end; dominant-baseline: central; }
@@ -444,3 +452,94 @@
   background: var(--f1-line);
 }
 .f1-career-chip[data-slot] .f1-career-swatch { background: var(--s); }
+
+/* ---------- Table views (js/f1-data.js) ---------- */
+.f1-table-view:not(.is-open) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.f1-table-view {
+  margin-top: 10px;
+  font-size: 15px;
+  color: var(--f1-text);
+}
+
+.f1-note .f1-table-toggle { font-size: inherit; color: var(--f1-ink); }
+.f1-table-toggle.is-wide-only { display: none; }
+@media (min-width: 761px) {
+  .f1-table-toggle.is-narrow-only { display: none; }
+  .f1-table-toggle.is-wide-only { display: inline; }
+}
+
+.f1-table-scroll {
+  margin-top: 10px;
+  max-height: min(60vh, 32rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--f1-faint);
+  border-radius: 8px;
+}
+
+.f1-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.f1-table caption {
+  caption-side: top;
+  text-align: left;
+  padding: 10px 12px 8px;
+  font-weight: 600;
+  color: var(--f1-ink);
+}
+
+.f1-table th,
+.f1-table td {
+  padding: 6px 12px;
+  text-align: left;
+  white-space: nowrap;
+  border-top: 1px solid var(--f1-faint);
+}
+
+.f1-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--f1-surface);
+  color: var(--f1-muted);
+  font-weight: 600;
+}
+
+.f1-table tbody th {
+  font-weight: 600;
+  color: var(--f1-ink);
+}
+
+.f1-table .is-number {
+  text-align: right;
+}
+
+.f1-table-note {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--f1-muted);
+}
+
+/* js/f1-lazy.js */
+.f1-load-status {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 18px 0;
+  color: var(--f1-muted);
+}
+
+.f1-load-status[hidden],
+.f1-load-status .f1-retry[hidden] { display: none; }

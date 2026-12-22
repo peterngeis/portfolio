@@ -7,6 +7,8 @@
 /* One grid for both panels: they share its three rows (title, photo, description) through subgrid, so the titles,
    photos, and descriptions line up across both sides however the text wraps. Hovering a panel widens its column. */
 .split {
+  /* Skip photo tour lands with the panels at the top (as css/build-photo.css). */
+  scroll-margin-top: calc(-1 * (env(safe-area-inset-top, 0px) + var(--nav-height)));
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;

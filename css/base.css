@@ -41,6 +41,7 @@
   --text: #DAD7E4;
   --muted: #918DA0;
   --line: #26242E;
+  --chart-line: var(--line);   /* chart frames and gridlines */
   --accent: var(--lavender);                /* lavender as a line, a fill, or large type on the page */
   --on-accent: var(--on-lavender);          /* type on an accent fill */
   --accent-text: var(--accent);             /* the accent for small type; a shade deeper in the light theme */
@@ -84,6 +85,7 @@
   --text: #2A2830;
   --muted: #5F5B69;
   --line: #D2CFDA;
+  --chart-line: #9692A3;       /* 2.5:1 on the chart surface */
   /* The accent: lavender with more color, deep enough to show on pale paper. 
        --accent: #7D51D2;  --on-accent: var(--white);   4.8 / 4.1   deepest
        --accent: #855DD7;  --on-accent: var(--black);   4.2 / 3.6
@@ -183,6 +185,41 @@ h3 {
 /* Sections that in-page links move the keyboard to (js/core.js) take focus without an outline. */
 section[tabindex="-1"]:focus {
   outline: none;
+}
+
+/* Skip link: off screen until focused; above the nav (50) and loader (100). */
+.skip-link {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: max(var(--gutter), env(safe-area-inset-left, 0px));
+  z-index: 110;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transform: translateY(calc(-100% - 12px - env(safe-area-inset-top, 0px)));
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* Main takes focus (js/core.js); the name shows the ring. */
+main[tabindex="-1"]:focus {
+  outline: none;
+}
+
+main:focus-visible #hero-heading {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
 }
 
 /* Content width grows on large monitors (1400px up to about 2080px) so sections fill big screens the way they fill a laptop. */
@@ -428,7 +465,6 @@ html.is-animation-paused .theme-toggle-icon::after {
   left: 50%;
 }
 
-/* Pause: two bars. */
 .motion-toggle-icon {
   width: 10px;
   height: 11px;
@@ -440,6 +476,53 @@ html.is-animation-paused .theme-toggle-icon::after {
 
 /* Play: a triangle pointing right */
 html.is-animation-paused .motion-toggle-icon {
+  width: 0;
+  height: 0;
+  transform: translate(-35%, -50%);
+  border-left: 10px solid currentColor;
+  border-right: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+}
+
+/* .video-toggle (js/video.js) */
+.has-video-toggle {
+  position: relative;
+}
+
+.video-toggle {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--on-photo);
+  background: var(--scrim);
+  color: var(--on-photo);
+  cursor: pointer;
+}
+
+.video-toggle:hover {
+  background: var(--on-photo);
+  color: var(--black);
+}
+
+/* Pause: two bars. */
+.video-toggle-icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 11px;
+  transform: translate(-50%, -50%);
+  border-left: 3px solid currentColor;
+  border-right: 3px solid currentColor;
+}
+
+.video-toggle.is-paused .video-toggle-icon {
   width: 0;
   height: 0;
   transform: translate(-35%, -50%);

@@ -15,13 +15,25 @@
   let pageScrollY = 0;        // where the page was when it opened
   let touchStartY = 0;
 
-  /* ---------- Loading a pane's media ahead of time ----------
-     The first hover, focus, or press that opens a pane loads its photos into the browser's cache and starts each clip loading in a
-     video element kept for that pane. Opening the pane uses those same video elements, so a clip that has started
-     loading, or has played before, state is saved. */
+  /* ---------- Loading a pane's media ----------
+     Hover or press warms the photo cache; keyboard focus loads nothing. Clips stay preload="none" until the pane
+     opens (js/video.js then plays them on screen), and keep their state across openings. */
   const preparedVideos = new Map();
+  const warmed = new Set();
 
-  function prepareDrawer(templateId) {
+  function warmPhotos(templateId) {
+    const template = document.getElementById(templateId);
+    if (!template || warmed.has(templateId)) {
+      return;
+    }
+    warmed.add(templateId);
+    template.content.querySelectorAll("img").forEach((image) => {
+      const photo = new Image();
+      photo.src = image.getAttribute("src");
+    });
+  }
+
+  function prepareVideos(templateId) {
     if (preparedVideos.has(templateId)) {
       return preparedVideos.get(templateId);
     }
@@ -29,18 +41,8 @@
     if (!template) {
       return [];
     }
-    template.content.querySelectorAll("img").forEach((image) => {
-      const photo = new Image();
-      photo.src = image.getAttribute("src");
-    });
-    const videos = Array.from(template.content.querySelectorAll("video")).map((templateVideo) => {
-      // importNode, a plain copy still belongs to the template's document, which can't load
-      // media, and the clip would fail ("source not supported") and stay broken even after joining the page.
-      const video = document.importNode(templateVideo, true);
-      video.preload = "auto";
-      video.load();
-      return video;
-    });
+    // importNode: a template's own copy can't load media.
+    const videos = Array.from(template.content.querySelectorAll("video")).map((templateVideo) => document.importNode(templateVideo, true));
     preparedVideos.set(templateId, videos);
     return videos;
   }
@@ -53,13 +55,22 @@
     }
     // Swap the template clips for loaded, then let js/video.js play them while on screen.
     const content = template.content.cloneNode(true);
-    const videos = prepareDrawer(templateId);
+    const videos = prepareVideos(templateId);
     content.querySelectorAll("video").forEach((video, index) => {
       if (videos[index]) {
         video.replaceWith(videos[index]);
       }
     });
     drawerBody.replaceChildren(content);
+    const heading = drawerBody.querySelector("h2, h3");
+    if (heading) {
+      heading.id = "drawer-heading";
+      drawer.removeAttribute("aria-label");
+      drawer.setAttribute("aria-labelledby", "drawer-heading");
+    } else {
+      drawer.removeAttribute("aria-labelledby");
+      drawer.setAttribute("aria-label", "Project details");
+    }
     if (Site && Site.watchVideo) {
       videos.forEach(Site.watchVideo);
     }
@@ -76,9 +87,8 @@
   }
 
   document.querySelectorAll("[data-drawer]").forEach((trigger) => {
-    const prepare = () => { prepareDrawer(trigger.getAttribute("data-drawer")); };
+    const prepare = () => { warmPhotos(trigger.getAttribute("data-drawer")); };
     trigger.addEventListener("pointerenter", prepare);
-    trigger.addEventListener("focus", prepare);
     trigger.addEventListener("pointerdown", prepare);
 
     trigger.addEventListener("click", (event) => {

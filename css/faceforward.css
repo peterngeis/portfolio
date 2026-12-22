@@ -127,9 +127,11 @@ Sized to the screen height so the whole demo fits in one view on a laptop: 560px
   gap: 8px 12px;
   margin-top: 12px;
   padding: 12px 12px 10px;
-  border: 1.5px solid var(--line);
+  border: 1.5px solid var(--chart-line);
   border-radius: 4px;
   cursor: ew-resize;
+  -webkit-user-select: none;
+  user-select: none;
   touch-action: pan-y;
 }
 

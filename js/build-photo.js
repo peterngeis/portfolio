@@ -4,6 +4,8 @@
  * then the clickable part points on the PC.
  *
  * How long the section stays pinned is set in css/build-photo.css (the .build-photo height).
+ *
+ * Keyboard: closed cards are inert; Escape closes and returns focus; focus before the zoom scrolls to the points.
  */
 (function (Site) {
   "use strict";
@@ -24,6 +26,8 @@
   const PHOTO = { width: 2200, height: 1650, focusX: 0.47, focusY: 0.57 };
 
   const CARD_EDGE_MARGIN = 12;   // minimum gap, in pixels, between a part card and the edge of the screen
+  const CARD_SHORTEST = 48;      // a card squeezed shorter than this scrolls inside instead (tiny or zoomed screens)
+  const FOCUS_LANDING = 0.775;   // where focus moves the zoom to: halfway from pointsAt to the end of the pin
 
   /* ---------- Elements ---------- */
 
@@ -32,6 +36,8 @@
   const frame = buildPhoto.querySelector(".frame");   // the window that grows
   const cover = buildPhoto.querySelector(".cover");   // the photo and part points inside it
   const hotspots = Array.from(buildPhoto.querySelectorAll(".hotspot"));
+  const chapterHeader = buildPhoto.querySelector(".chapter-header");   // "Off the clock"
+  const frameCaption = buildPhoto.querySelector(".frame-caption");     // "My current build" and Build details
 
   let buildPhotoTop = 0;
   let pinnedDistance = 1;   // how far the page scrolls while the photo stays pinned
@@ -113,16 +119,32 @@
     const navHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-height")) || 64;
     const minimumX = Math.max(stageBox.left, 0) + CARD_EDGE_MARGIN;
     const maximumX = Math.min(stageBox.right, window.innerWidth) - CARD_EDGE_MARGIN;
-    const minimumY = Math.max(stageBox.top, 0) + navHeight + CARD_EDGE_MARGIN;
-    let maximumY = Math.min(stageBox.bottom, window.innerHeight) - CARD_EDGE_MARGIN;
+    const screenTop = Math.max(stageBox.top, 0) + navHeight + CARD_EDGE_MARGIN;
+    const screenBottom = Math.min(stageBox.bottom, window.innerHeight) - CARD_EDGE_MARGIN;
 
-    // Stay above the "My current build" caption
-    const caption = buildPhoto.querySelector(".frame-caption");
-    if (caption) {
-      maximumY = Math.min(maximumY, caption.getBoundingClientRect().top - CARD_EDGE_MARGIN);
-    }
+    card.style.maxHeight = "";
+    card.style.overflowY = "";
     const cardWidth = card.offsetWidth;
-    const cardHeight = card.offsetHeight;
+    let cardHeight = card.offsetHeight;
+
+    // Clear of heading and caption if possible (updateTextCover otherwise).
+    const headingBottom = isShown(chapterHeader) ? chapterHeader.getBoundingClientRect().bottom + CARD_EDGE_MARGIN : screenTop;
+    const captionTop = isShown(frameCaption) ? frameCaption.getBoundingClientRect().top - CARD_EDGE_MARGIN : screenBottom;
+    const bands = [
+      [Math.max(screenTop, headingBottom), Math.min(screenBottom, captionTop)],
+      [Math.max(screenTop, headingBottom), screenBottom],
+      [screenTop, Math.min(screenBottom, captionTop)],
+      [screenTop, screenBottom]
+    ];
+    const [minimumY, maximumY] = bands.find(([top, bottom]) => bottom - top >= cardHeight) || bands[bands.length - 1];
+
+    // Too tall: scroll inside.
+    const room = maximumY - minimumY;
+    if (cardHeight > room) {
+      card.style.maxHeight = Math.max(CARD_SHORTEST, room) + "px";
+      card.style.overflowY = "auto";
+      cardHeight = card.offsetHeight;
+    }
 
     // Where the card lands with no adjustment.
     const naturalLeft = markerBox.left + card.offsetLeft;
@@ -141,31 +163,123 @@
     newTop = clamp(newTop, minimumY, Math.max(minimumY, maximumY - cardHeight));
     hotspot.style.setProperty("--card-shift-x", (newLeft - naturalLeft).toFixed(1) + "px");
     hotspot.style.setProperty("--card-shift-y", (newTop - naturalTop).toFixed(1) + "px");
+
+    const cardBox = { left: newLeft, right: newLeft + cardWidth, top: newTop, bottom: newTop + cardHeight };
+    hotspot.classList.toggle("covers-text", [chapterHeader, frameCaption].some((element) => overlaps(cardBox, element)));
+    updateTextCover();
+  }
+
+  // Read from state, not opacity (their fade changes it).
+  function isShown(element) {
+    return Boolean(element) && (!Site.motionEnabled || buildPhoto.classList.contains("is-expanded") || element.matches(":focus-within"));
+  }
+
+  function overlaps(box, element) {
+    if (!isShown(element)) {
+      return false;
+    }
+    return Array.from(element.querySelectorAll("h2, h3, p")).some((part) => {
+      const other = part.getBoundingClientRect();
+      return other.width > 0 && box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top;
+    });
+  }
+
+  // .is-card-over-text, css/build-photo.css.
+  function updateTextCover() {
+    const covering = hotspots.some((hotspot) => hotspot.classList.contains("covers-text")
+      && !hotspot.classList.contains("is-dismissed")
+      && (hotspot.classList.contains("is-open") || hotspot.classList.contains("is-hovered") || hotspot.matches(":focus-within")));
+    buildPhoto.classList.toggle("is-card-over-text", covering);
+  }
+
+  // No inert: tabindex fallback.
+  const supportsInert = "inert" in HTMLElement.prototype;
+
+  function setCardUsable(hotspot, isUsable) {
+    const card = hotspot.querySelector(".hotspot-card");
+    if (supportsInert) {
+      card.inert = !isUsable;
+      return;
+    }
+    card.querySelectorAll("a, button").forEach((control) => {
+      if (isUsable) {
+        control.removeAttribute("tabindex");
+      } else {
+        control.setAttribute("tabindex", "-1");
+      }
+    });
+  }
+
+  // Return focus before the card goes inert.
+  function setOpen(hotspot, isOpen, restoreFocus) {
+    const button = hotspot.querySelector(".hotspot-button");
+    const card = hotspot.querySelector(".hotspot-card");
+    if (!isOpen && restoreFocus && card.contains(document.activeElement)) {
+      button.focus({ preventScroll: true });
+    }
+    hotspot.classList.toggle("is-open", isOpen);
+    button.setAttribute("aria-expanded", String(isOpen));
+    setCardUsable(hotspot, isOpen || hotspot.classList.contains("is-hovered"));
+    updateTextCover();
   }
 
   function closeHotspots(exceptHotspot) {
     hotspots.forEach((hotspot) => {
-      if (hotspot === exceptHotspot) {
-        return;
+      if (hotspot !== exceptHotspot && hotspot.classList.contains("is-open")) {
+        setOpen(hotspot, false, true);
       }
-      hotspot.classList.remove("is-open");
-      hotspot.querySelector(".hotspot-button").setAttribute("aria-expanded", "false");
     });
   }
 
   hotspots.forEach((hotspot) => {
     const button = hotspot.querySelector(".hotspot-button");
+    setCardUsable(hotspot, false);
     button.addEventListener("click", () => {
       const shouldOpen = !hotspot.classList.contains("is-open");
       closeHotspots(hotspot);
+      hotspot.classList.remove("is-dismissed");
       if (shouldOpen) {
         placeCard(hotspot);
       }
-      hotspot.classList.toggle("is-open", shouldOpen);
-      button.setAttribute("aria-expanded", String(shouldOpen));
+      setOpen(hotspot, shouldOpen, true);
     });
-    hotspot.addEventListener("pointerenter", () => { placeCard(hotspot); });
+    hotspot.addEventListener("pointerenter", (event) => {
+      placeCard(hotspot);
+      if (event.pointerType !== "touch") {
+        hotspot.classList.add("is-hovered");   // the card shows on hover (css/build-photo.css), so its links work too
+        setCardUsable(hotspot, true);
+      }
+    });
+    hotspot.addEventListener("pointerleave", () => {
+      hotspot.classList.remove("is-hovered", "is-dismissed");
+      if (!hotspot.classList.contains("is-open")) {
+        setCardUsable(hotspot, false);
+      }
+      updateTextCover();
+    });
     hotspot.addEventListener("focusin", () => { placeCard(hotspot); });
+    // No relatedTarget on outside clicks; see the click handler.
+    hotspot.addEventListener("focusout", (event) => {
+      const next = event.relatedTarget;
+      if (next && !hotspot.contains(next)) {
+        hotspot.classList.remove("is-dismissed");
+        if (hotspot.classList.contains("is-open")) {
+          setOpen(hotspot, false, false);
+        }
+      }
+      requestAnimationFrame(updateTextCover);
+    });
+  });
+
+  // Focus before the zoom: scroll to the points (motion only).
+  buildPhoto.addEventListener("focusin", (event) => {
+    if (!Site.motionEnabled || wasExpanded || !event.target.closest(".hotspot, .frame-caption")) {
+      return;
+    }
+    const goal = Math.round(buildPhotoTop + pinnedDistance * FOCUS_LANDING);
+    if (window.scrollY < goal - 1) {
+      window.scrollTo({ top: goal, behavior: "instant" });
+    }
   });
 
   window.addEventListener("resize", () => {
@@ -182,10 +296,18 @@
     }
   });
 
+  // Also hides hover/focus cards (.is-dismissed), WCAG 1.4.13.
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      closeHotspots(null);
+    if (event.key !== "Escape") {
+      return;
     }
+    hotspots.forEach((hotspot) => {
+      if (hotspot.matches(":hover, :focus-within")) {
+        hotspot.classList.add("is-dismissed");
+      }
+    });
+    closeHotspots(null);
+    updateTextCover();
   });
 
   Site.onMeasure(measureBuildPhoto);

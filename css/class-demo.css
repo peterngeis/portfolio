@@ -54,17 +54,30 @@
   font-variant-numeric: tabular-nums;
 }
 
-.painter-status[hidden] {
+.painter-status[hidden],
+.painter-retry[hidden] {
   display: none;
+}
+
+/* js/painter.js */
+.painter-retry {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 30px);
+  transform: translateX(-50%);
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .painter-chart {
   position: relative;
   margin-top: 16px;
   height: 108px;
-  border: 1.5px solid var(--line);
+  border: 1.5px solid var(--chart-line);
   border-radius: 4px;
   cursor: ew-resize;
+  -webkit-user-select: none;
+  user-select: none;
   touch-action: none;
 }
 

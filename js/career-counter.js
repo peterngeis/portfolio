@@ -41,6 +41,7 @@
     labelGap: 15,              // minimum vertical space between labels
     crowded: 20,               // above this many drivers the grey lines fade further
     maxSelected: 80,
+    note: "Championship points count in today’s system, where positions 1 to 10 score 25-18-15-12-10-8-6-4-2-1. Excludes the decade of oval racing at the Indianapolis 500, 1950–1960. The constructors’ championship began in 1958.",   // same for every view
     replaySeconds: 20,         // a full replay, whatever the range
     easing: 0.14,              // how quickly the vertical axis follows the leader (per frame)
     headroom: 1.06,            // the axis reaches 6% above the leader
@@ -54,7 +55,6 @@
       unit: "starts",
       axisCareer: "By races started",
       addLabel: "Add a driver",
-      note: "Grand Prix starts since 1950, without the Indianapolis 500 rounds of 1950–1960. Championships count at each title season's final race. Points score with today's system: every classified finish 25-18-15-12-10-8-6-4-2-1. Only the leaders are coloured; other selected drivers are grey lines (hover for names).",
       // [driverID, name, code, nationality, raceIndexes, positions, points]
       entities: (data) => data.drivers.map(([id, name, , nationality, raceIndexes, positions, points]) => {
         const parts = name.split(" ");
@@ -77,7 +77,6 @@
       unit: "races",
       axisCareer: "By races entered",
       addLabel: "Add a constructor",
-      note: "Constructors are chassis makers: Lotus-Climax, Lotus-Ford and Team Lotus count as Lotus. The constructors' championship began in 1958, so championships count from then. Points score with today's system: every classified car 25-18-15-12-10-8-6-4-2-1, from 1950. Podiums count each car on the podium.",
       // [constructorID, name, nationality, raceIndexes, cars, wins, podiums, awardedPoints, rescoredPoints]
       entities: (data) => data.constructors.map(([id, name, nationality, raceIndexes, , wins, podiums, awardedPoints, rescored]) => ({
         id, name, nationality, raceIndexes, points: awardedPoints,
@@ -130,6 +129,10 @@
     const kindInputs = Array.from(panel.querySelectorAll('input[name="career-kind"]'));
     const axisCareerLabel = part("axis-career");
     const addLabel = part("add-label");
+    const tableView = part("table-view");
+    const table = part("table");
+    const tableNote = part("table-note");
+    const statusLine = part("status");
     const number = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
 
     function svgElement(name, attributes, parent) {
@@ -165,7 +168,8 @@
       // The most the chart may take so the whole frame (text, toolbar, chips, note) holds on screen:
       // the screen, less the top bar, a little air, and everything in the frame that isn't the chart.
       const frame = panel.closest(".f1-feature") || panel;
-      const others = frame.offsetHeight - svg.getBoundingClientRect().height;   // everything but the drawing
+      // Leaves out an open table (F1.openTableHeight).
+      const others = frame.offsetHeight - svg.getBoundingClientRect().height - F1.openTableHeight(frame);
       const navHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-height")) || 64;
       const room = Site.isPhoneWidth() ? screenHeight - CAREER.screenRoom : screenHeight - navHeight - 18 - others;
       if (!shownWidth || (Math.abs(shownWidth - laidOutWidth) < 2 && Math.abs(room - laidOutHeight) < 2)) {
@@ -470,6 +474,8 @@
       cursorLine.setAttribute("x2", sx(at).toFixed(1));
       writeReadout(ranked, at, atEnd);
       updateChips(ranked);
+      writeTable(at, atEnd);
+      announceChange(ranked, at, atEnd);
       chart.setAttribute("aria-valuenow", String(Math.round((at - x0) / (x1 - x0) * 100)));
     }
 
@@ -589,15 +595,84 @@
     }
 
     // On the calendar the playhead at 1989.0 means "through 1988"; mid-season it means that season.
-    function writeReadout(ranked, at, atEnd) {
+    function whereText(at, atEnd) {
       const season = Number.isInteger(at) ? at - 1 : Math.floor(at);
-      const where = axis === "year"
+      return axis === "year"
         ? (atEnd ? endLabel : "Season " + season)
         : (atEnd ? "Whole careers" : "After " + Math.floor(at) + " " + kind.unit);
+    }
+
+    function writeReadout(ranked, at, atEnd) {
+      const where = whereText(at, atEnd);
       const leading = ranked.filter((entry) => entry.value > 0).slice(0, 5)
         .map((entry) => entry.driver.short + " " + number.format(entry.value));
       readout.textContent = where + " · " + (leading.length ? leading.join(", ") : "no " + METRIC_LABELS[metric] + " yet");
       chart.setAttribute("aria-valuetext", where + ", leaders: " + (leading.length ? leading.join(", ") : "none"));
+    }
+
+    /* ---------- Table and status ---------- */
+
+    const METRIC_TITLES = { titles: "Championships", wins: "Wins", podiums: "Podiums", rescored: "Points, today's system" };
+    let tableKey = "";
+
+    // Selected entries at the playhead, hidden ones included.
+    function writeTable(at, atEnd) {
+      const where = whereText(at, atEnd);
+      const key = [kindName, metric, axis, where, selection.join(","), Array.from(hidden).join(",")].join("|");
+      if (key === tableKey) {
+        return;
+      }
+      tableKey = key;
+      const entries = selection.map((id) => byId.get(id)).filter(Boolean)
+        .map((driver) => ({ driver, value: valueAt(driver, at), starts: lastStartAt(driver, at) + 1 }))
+        .sort((a, b) => b.value - a.value || a.driver.name.localeCompare(b.driver.name));
+      let rank = 0;
+      let previous = null;
+      const rows = entries.map((entry, index) => {
+        if (entry.value !== previous) {
+          rank = index + 1;
+          previous = entry.value;
+        }
+        return [String(rank), entry.driver.name, number.format(entry.value), String(entry.starts),
+          entry.driver.firstSeason + "–" + entry.driver.lastSeason];
+      });
+      const who = kindName === "drivers" ? "Driver" : "Constructor";
+      const columns = [
+        { label: "Rank", numeric: true },
+        { label: who, rowHeader: true },
+        { label: METRIC_TITLES[metric], numeric: true },
+        { label: kindName === "drivers" ? "Starts" : "Races", numeric: true },
+        { label: "Seasons" }
+      ];
+      F1.writeTable(table, METRIC_TITLES[metric] + " for the selected " + kindName + ": " + where, columns, rows);
+      tableNote.textContent = rows.length
+        ? "Ties share a rank. How totals are counted is in the note above."
+        : "Nobody is selected.";
+    }
+
+    F1.setUpTableToggle(tableView, [part("table-toggle")]);
+
+    // Announces deliberate changes once settled; silent on load and scrubbing.
+    let announcedKey = null;
+    let announceTimer = 0;
+    function announceChange(ranked, at, atEnd) {
+      const key = [kindName, metric, axis, selection.join(","), Array.from(hidden).join(",")].join("|");
+      if (announcedKey === null) {
+        announcedKey = key;
+        return;
+      }
+      if (key === announcedKey) {
+        return;
+      }
+      announcedKey = key;
+      clearTimeout(announceTimer);
+      announceTimer = setTimeout(() => {
+        const shown = shownDrivers().length;
+        const leader = ranked.find((entry) => entry.value > 0);
+        statusLine.textContent = METRIC_TITLES[metric] + " for " + shown + " " + (shown === 1 ? kindName.replace(/s$/, "") : kindName)
+          + ", " + (axis === "year" ? "by season" : "by " + kind.unit) + ". "
+          + (leader ? whereText(at, atEnd) + ": " + leader.driver.name + " leads with " + number.format(leader.value) + "." : "");
+      }, 600);
     }
 
     /* ---------- Driver chips ---------- */
@@ -707,7 +782,7 @@
     function writeNote(isEmpty) {
       const who = kindName === "constructors" ? "constructor" : "driver";
       if (!isEmpty) {
-        note.textContent = kind.note;
+        note.textContent = CAREER.note;
       } else if (selection.length) {
         note.textContent = "Replay is off while every selected " + who + " is hidden: tap a name below the chart to show it again.";
       } else {

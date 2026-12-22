@@ -47,7 +47,6 @@
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "pill pill-menu-toggle";
-    toggle.setAttribute("aria-haspopup", "true");
     toggle.setAttribute("aria-expanded", "false");
     toggle.setAttribute("aria-controls", id);
     toggle.innerHTML = '<span class="pill-menu-value"></span><span class="pill-menu-chevron" aria-hidden="true"></span>';
