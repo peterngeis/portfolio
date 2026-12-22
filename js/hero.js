@@ -84,12 +84,71 @@
   // letters rise. Nothing on the landing screen is visible before this, so nothing jumps or resizes.
   // (If this script is very late, the safety net in index.html's <head> shows the landing screen first.)
 
-  // A click on the loader skips the rest of the minimum time. It still waits for the font, which has almost
-  // always arrived by then, so the name never appears at the wrong size.
+  // Skip: button, click, Escape, or tabbing on. Fallback click handler in index.html <head>.
+  const loader = document.querySelector(".loader");
+  const skipLink = document.querySelector(".skip-link");
   let skipLoaderWait = () => {};
   const loaderSkipped = new Promise((resolve) => { skipLoaderWait = resolve; });
+
+  function leaveLoaderFocus(fromKeyboard) {
+    const active = document.activeElement;
+    if (!active || !loader.contains(active)) {
+      return;
+    }
+    if (fromKeyboard && skipLink) {
+      skipLink.focus();
+    } else {
+      active.blur();
+    }
+  }
+
+  // Leaves once the font is in (Site.fontsReady caps the wait).
+  let skipRequested = false;
+  function skipIntro(fromKeyboard) {
+    leaveLoaderFocus(fromKeyboard);
+    if (skipRequested) {
+      return;
+    }
+    skipRequested = true;
+    skipLoaderWait();
+    Site.fontsReady.then(() => root.classList.add("is-loader-skipped"));
+  }
+
   if (loaderIsShowing) {
-    document.querySelector(".loader").addEventListener("click", () => skipLoaderWait());
+    loader.addEventListener("click", (event) => skipIntro(event.detail === 0));   // detail 0: Enter or Space
+    const onKey = (event) => {
+      if (event.key === "Escape") {
+        skipIntro(true);
+      }
+    };
+    const onFocusIn = (event) => {
+      if (!loader.contains(event.target)) {
+        skipIntro(false);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("focusin", onFocusIn);
+    loaderGone().then(() => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("focusin", onFocusIn);
+    });
+  }
+
+  function loaderGone() {
+    const isGone = () => root.classList.contains("is-hero-ready") || root.classList.contains("is-loader-skipped");
+    return new Promise((resolve) => {
+      if (isGone()) {
+        resolve();
+        return;
+      }
+      const watcher = new MutationObserver(() => {
+        if (isGone()) {
+          watcher.disconnect();
+          resolve();
+        }
+      });
+      watcher.observe(root, { attributes: true, attributeFilter: ["class"] });
+    });
   }
 
   // Measured from when the loader appeared, so time spent downloading scripts already counts toward the minimum.
@@ -102,6 +161,9 @@
     .then(() => {
       Site.measureNow();
       root.classList.add("is-hero-ready");
+      if (loaderIsShowing) {
+        leaveLoaderFocus(true);   // still on Skip intro as the loader leaves on its own
+      }
     });
 
   /* ---------- Fit the name to the screen ---------- */
