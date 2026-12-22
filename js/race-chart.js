@@ -57,6 +57,17 @@
   const note = document.getElementById("f1-race-note");
   const storyButtons = Array.from(panel.querySelectorAll("[data-story-race]"));
   const clearButton = document.getElementById("f1-race-clear");
+  const tableView = document.getElementById("f1-race-table-view");
+  const table = document.getElementById("f1-race-table");
+  const tableNote = document.getElementById("f1-race-table-note");
+  const statusLine = document.getElementById("f1-race-status");
+  const retryButton = document.createElement("button");
+  retryButton.type = "button";
+  retryButton.className = "f1-text-button";
+  retryButton.textContent = "Retry race data";
+  retryButton.hidden = true;
+  note.parentElement.after(retryButton);
+  retryButton.addEventListener("click", () => showRace(Number(retryButton.dataset.race), pendingOptions));
 
   function svgElement(name, attributes, parent) {
     const element = document.createElementNS(SVG_NS, name);
@@ -117,7 +128,8 @@
     }
     const frame = panel.closest(".f1-feature") || panel;
     const navHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-height")) || 64;
-    const room = (Site.viewportHeight || window.innerHeight) - navHeight - 18 - (frame.offsetHeight - drawn);
+    const others = frame.offsetHeight - drawn - F1.openTableHeight(frame);   // an open table doesn't shrink the chart
+    const room = (Site.viewportHeight || window.innerHeight) - navHeight - 18 - others;
     // Drawn height is the viewBox height at 1000 wide or less, and grows with width beyond that.
     const heightAt1000 = drawn * CHART.width / Math.max(contentWidth(chart), CHART.width);
     // The cap applies to the frame, so it adds the frame's padding and border back.
@@ -159,7 +171,9 @@
     });
   }
 
+  let pendingOptions;
   function showRace(raceId, options) {
+    pendingOptions = options;
     const { pickCodes = [], autoplay = false } = options || {};
     const entry = F1.index.find((candidate) => candidate.id === raceId);
     if (!entry) {
@@ -179,6 +193,10 @@
         return;
       }
       chart.removeAttribute("aria-busy");
+      if (document.activeElement === retryButton) {
+        chart.focus({ preventScroll: true });
+      }
+      retryButton.hidden = true;
       race = entry;
       data = season[entry.id];
       if (!data) {
@@ -196,15 +214,22 @@
       });
       draw();
       fillDrivers();
+      tableLap = -1;
       showLap(lap);
       playButton.textContent = "Replay";
       writeNote();
+      announceRace();
       if (autoplay && Site.motionEnabled && !Site.animationsPaused) {
         play();
       }
-    }, (error) => {
+    }, () => {
+      if (token !== requestToken) {
+        return;
+      }
       chart.removeAttribute("aria-busy");
-      note.textContent = error.message;
+      note.textContent = "This race's data couldn't load.";
+      retryButton.hidden = false;
+      retryButton.dataset.race = String(entry.id);
     });
   }
 
@@ -493,6 +518,7 @@
     lapReadout.textContent = lapText + (top.length ? " · " + top.join(", ") : "") + (neutral ? " · " + neutral : "");
     chart.setAttribute("aria-valuenow", String(Math.round(lap / totalLaps * 100)));
     chart.setAttribute("aria-valuetext", lapText + (top.length ? ", leader " + data.cars[standingsAt(whole)[0][1]][1] : "") + (neutral ? ", " + neutral : ""));
+    writeTable(whole);
   }
 
   function writeNote() {
@@ -505,6 +531,97 @@
     }
     note.textContent = race.name + ", " + race.circuit + ", " + race.date + ". "
       + (missing.length ? "Not shown: " + missing.join("; ") + "." : "");
+  }
+
+  /* ---------- Table and status ---------- */
+
+  // Running order, then cars no longer running.
+  let tableLap = -1;
+
+  function lastLapRun(index) {
+    const laps = data.positions[index];
+    for (let i = laps.length - 1; i >= 0; i--) {
+      if (laps[i] > 0) {
+        return i + 1;
+      }
+    }
+    return 0;
+  }
+
+  function writeTable(whole) {
+    if (!data || whole === tableLap) {
+      return;
+    }
+    tableLap = whole;
+    const hasPits = Boolean(race.has & F1.HAS_PITS);
+    const atEnd = whole >= totalLaps;
+    const running = standingsAt(whole);
+    const listed = new Set(running.map(([, index]) => index));
+    const rest = data.cars.map((car, index) => index).filter((index) => !listed.has(index))
+      .sort((a, b) => lastLapRun(b) - lastLapRun(a) || (data.cars[a][5] || 99) - (data.cars[b][5] || 99));
+    const pitsBy = (index) => data.pits.filter(([car, pitLap]) => car === index && pitLap <= whole).length;
+    const statusOf = (index, isRunning) => {
+      const car = data.cars[index];
+      if (whole === 0) {
+        return car[4] > 0 ? "On the grid" : "Pit-lane start";
+      }
+      if (isRunning) {
+        return atEnd ? car[6] || "Finished" : "Running";
+      }
+      const last = lastLapRun(index);
+      if (car[5] !== null) {
+        return car[6] || "Finished";   // classified a lap or more down: its race ended a lap or more early
+      }
+      return last ? "Out after lap " + last + (car[6] ? " (" + car[6] + ")" : "") : car[6] || "Did not start";
+    };
+    const rowFor = (index, position, isRunning) => {
+      const car = data.cars[index];
+      const row = [position, car[1], car[2], car[4] > 0 ? String(car[4]) : "Pit lane"];
+      if (hasPits) {
+        row.push(String(pitsBy(index)));
+      }
+      row.push(statusOf(index, isRunning));
+      return row;
+    };
+    const rows = running.map(([position, index]) => rowFor(index, String(position), true))
+      .concat(rest.map((index) => rowFor(index, atEnd && data.cars[index][5] !== null ? String(data.cars[index][5]) : "–", false)));
+    const columns = [
+      { label: "Position", numeric: true },
+      { label: "Driver", rowHeader: true },
+      { label: "Team" },
+      { label: "Grid", numeric: true }
+    ];
+    if (hasPits) {
+      columns.push({ label: "Pit stops so far", numeric: true });
+    }
+    columns.push({ label: "Status" });
+    const when = whole === 0 ? "starting grid" : (atEnd ? "result after lap " : "order after lap ") + whole + " of " + totalLaps;
+    F1.writeTable(table, race.season + " " + race.name + ": " + when, columns, rows);
+    const notes = ["Cars no longer running are listed after the running order."];
+    if (!hasPits) {
+      notes.push(race.season < 2011
+        ? "Pit stops aren't in the data before 2011, so there is no pit-stop column."
+        : "No pit stops are recorded for this race, so there is no pit-stop column.");
+    }
+    tableNote.textContent = notes.join(" ");
+  }
+
+  F1.setUpTableToggle(tableView, Array.from(panel.querySelectorAll(".f1-table-toggle")));
+
+  // Silent for the first race and during replay.
+  let announceTimer = 0;
+  let isFirstRace = true;
+  function announceRace() {
+    if (isFirstRace) {
+      isFirstRace = false;
+      return;
+    }
+    clearTimeout(announceTimer);
+    announceTimer = setTimeout(() => {
+      const winner = data.cars.find((car) => car[5] === 1);
+      statusLine.textContent = race.season + " " + race.name + ", " + totalLaps + " laps"
+        + (winner ? ", won by " + winner[1] : "") + ".";
+    }, 400);
   }
 
   /* ---------- Replay ---------- */
